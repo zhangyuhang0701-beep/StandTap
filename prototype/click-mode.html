@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <title>指替 / StandTap</title>
+  <style>
+    :root {
+      --dot-size: 56px;
+      --pass: #1a7f37;
+      --fail: #cf222e;
+      --warn: #9a6700;
+      --glass: rgba(45, 45, 48, 0.38);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; height: 100%;
+      font-family: "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #0b0d12;
+      color: #e8eaed;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* —— 产品启动页 —— */
+    #home {
+      position: fixed; inset: 0; z-index: 2000;
+      overflow: auto; touch-action: pan-y;
+      padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+      background:
+        radial-gradient(90% 60% at 50% -10%, #2a3348 0%, transparent 60%),
+        linear-gradient(180deg, #12151c, #0b0d12);
+    }
+    #home.hidden { display: none; }
+    #home .brand {
+      font-size: 34px; font-weight: 750; letter-spacing: 0.04em;
+      margin: 8px 0 18px; color: #fff;
+    }
+    #home .entries { display: flex; gap: 12px; margin-bottom: 22px; }
+    #home .entry {
+      flex: 1; border: 0; border-radius: 18px; padding: 18px 12px;
+      background: rgba(255,255,255,0.12);
+      backdrop-filter: blur(20px) saturate(1.4);
+      -webkit-backdrop-filter: blur(20px) saturate(1.4);
+      color: #fff; font-size: 17px; font-weight: 700;
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.35);
+    }
+    #home .entry:active { filter: brightness(1.12); }
+    #home .guide-title {
+      font-size: 13px; font-weight: 700; color: #9aa3b2;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      margin: 18px 0 8px;
+    }
+    #home .guide-block {
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px; padding: 8px 12px 12px;
+      margin-bottom: 12px;
+    }
+    #home .guide-row {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 14px; line-height: 1.4; color: #d7dde8;
+    }
+    #home .guide-row:last-child { border-bottom: 0; }
+    #home .guide-ico {
+      flex: 0 0 36px; width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 10px; background: rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    #home .guide-ico svg { width: 22px; height: 22px; }
+    #home .guide-ico.danger { background: rgba(209, 36, 47, 0.85); }
+    #swipe-hint {
+      margin-top: 8px; font-size: 13px; color: #c9a227;
+      opacity: 0; transition: opacity .25s; min-height: 1.2em;
+    }
+    #swipe-hint.show { opacity: 1; }
+
+    /* —— 开发验收（非产品启动页） —— */
+    #chrome {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      background: linear-gradient(180deg, #161a22 0%, #12151c 100%);
+      border-bottom: 1px solid #2a3140; max-height: 28vh; overflow: auto;
+      padding: 6px 10px 8px; pointer-events: auto; display: none;
+    }
+    #chrome.visible { display: block; }
+    #chrome .dev-label { font-size: 10px; color: #8b95a8; margin-bottom: 4px; }
+    .accept-list { list-style: none; padding: 0; margin: 0 0 6px; }
+    .accept-list li {
+      display: flex; gap: 8px; align-items: flex-start;
+      font-size: 11px; padding: 4px 0; border-bottom: 1px solid #232833; line-height: 1.3;
+    }
+    .badge {
+      flex: 0 0 auto; font-size: 10px; font-weight: 700;
+      padding: 2px 6px; border-radius: 4px; min-width: 3.2em; text-align: center;
+    }
+    .badge.pass { background: rgba(26,127,55,.2); color: var(--pass); }
+    .badge.fail { background: rgba(207,34,46,.2); color: var(--fail); }
+    .badge.unk { background: rgba(154,103,0,.2); color: var(--warn); }
+    details.options { font-size: 11px; border: 1px dashed #3a4458; border-radius: 8px; padding: 4px 8px; }
+    details.options summary { cursor: pointer; color: #c5d0e0; font-weight: 600; }
+    .opt-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 4px 0; border-top: 1px solid #232833;
+    }
+    .opt-row label { flex: 1; color: #b0b8c6; }
+
+    /* —— 通知栏图标 —— */
+    #notif {
+      position: fixed; left: 8px; right: 8px;
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 900; display: none;
+      background: rgba(28, 28, 32, 0.55);
+      backdrop-filter: blur(28px) saturate(1.6);
+      -webkit-backdrop-filter: blur(28px) saturate(1.6);
+      border-radius: 18px; padding: 10px;
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.28), 0 12px 36px rgba(0,0,0,.4);
+      pointer-events: auto;
+    }
+    #notif.visible { display: block; }
+    #notif .row { display: flex; gap: 10px; justify-content: center; }
+    #notif button {
+      width: 56px; height: 56px; border: 0; border-radius: 50%;
+      background: rgba(255,255,255,0.16);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.35);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      padding: 0;
+    }
+    #notif button svg { width: 24px; height: 24px; }
+    #notif .emergency {
+      background: #d1242f;
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(255,80,80,.35);
+    }
+
+    #work { display: none; }
+    #work.active { display: block; }
+
+    #stage {
+      position: fixed; left: 0; right: 0;
+      top: var(--chrome-h, 0px); bottom: var(--notif-h, 88px);
+      overflow: hidden; background: #1c2230;
+    }
+
+    #fake-app {
+      position: absolute; inset: 0; overflow: auto; touch-action: pan-y;
+      padding: 12px 14px 24px;
+      background:
+        radial-gradient(120% 80% at 10% 0%, #243049 0%, transparent 55%),
+        linear-gradient(180deg, #1a2030, #151a26);
+    }
+    #fake-app h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+    #fake-app .hint { font-size: 12px; color: #8b95a8; margin-bottom: 12px; }
+    .card {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .card button.app-btn {
+      display: block; width: 100%; margin: 6px 0; padding: 12px;
+      border-radius: 10px; border: 1px solid #3d4a63; background: #2a354c;
+      color: #e8eaed; font-size: 14px; touch-action: manipulation;
+    }
+    .card button.app-btn.hit { outline: 2px solid #5b8def; background: #35507a; }
+    #fake-log { font-size: 11px; color: #9aa3b2; min-height: 3em; white-space: pre-wrap; }
+    .list-item {
+      padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 14px; display: flex; justify-content: space-between;
+    }
+
+    #overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+
+    #lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #lines line { stroke: rgba(230, 230, 240, 0.45); stroke-width: 2; pointer-events: none; }
+
+    .delay-label {
+      position: absolute; transform: translate(-50%, -50%);
+      pointer-events: auto; touch-action: manipulation; z-index: 6;
+      background: rgba(20, 24, 32, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: none; color: #fff; font-size: 13px; font-weight: 650;
+      padding: 6px 10px; border-radius: 999px; white-space: nowrap; min-height: 32px;
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.25);
+    }
+    .delay-label.editing { padding: 0; border-radius: 8px; overflow: hidden; }
+    .delay-label input {
+      width: 72px; height: 40px; border: 0; background: #0f131a;
+      color: #e8eaed; font-size: 16px; font-weight: 650; text-align: center;
+      -moz-appearance: textfield;
+    }
+    .delay-label input::-webkit-outer-spin-button,
+    .delay-label input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .delay-label.flash, .mod.flash, .seg.flash, input.flash {
+      animation: flashIn 0.35s ease;
+    }
+    @keyframes flashIn {
+      0%, 100% { filter: brightness(1); }
+      40% { filter: brightness(1.55); }
+    }
+
+    .dot {
+      position: absolute;
+      width: var(--dot-size); height: var(--dot-size);
+      border-radius: 50%;
+      pointer-events: auto; touch-action: none; z-index: 7;
+      background: radial-gradient(
+        circle at center,
+        rgba(255, 255, 255, 0.52) 0%,
+        rgba(255, 255, 255, 0.34) 42%,
+        rgba(255, 255, 255, 0.16) 78%,
+        rgba(255, 255, 255, 0.08) 100%
+      );
+      backdrop-filter: blur(18px) saturate(1.5);
+      -webkit-backdrop-filter: blur(18px) saturate(1.5);
+      border: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 2px 12px rgba(0, 0, 0, 0.18);
+      user-select: none;
+    }
+    .dot::before { content: none; }
+    .dot::after {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 6px; height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .dot.red::after { background: #e14b54; }
+    .dot.running::after { background: #fff; }
+    .dot.firing::after { background: #22b15a; }
+    .dot.dragging { opacity: 0.88; }
+
+    .dot-x {
+      position: absolute; width: 40px; height: 40px; border: 0; border-radius: 50%;
+      background: transparent; pointer-events: auto; touch-action: manipulation;
+      z-index: 15; display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .dot-x span {
+      width: 18px; height: 18px; border-radius: 50%; background: #fff;
+      color: #222; font-size: 14px; font-weight: 800; line-height: 18px;
+      text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.35); display: block;
+    }
+
+    /* —— 暗玻璃面板 —— */
+    #panel {
+      position: absolute; z-index: 20; pointer-events: auto; touch-action: manipulation;
+      width: min(260px, 82vw); display: none; color: #fff;
+      border-radius: 26px;
+      background: rgba(45, 45, 48, 0.38);
+      backdrop-filter: blur(36px) saturate(1.8);
+      -webkit-backdrop-filter: blur(36px) saturate(1.8);
+      border: none;
+      box-sizing: border-box;
+      overflow: hidden;
+      box-shadow:
+        inset 0 0.5px 0 rgba(255,255,255,.38),
+        inset 0 0 0 0.5px rgba(255,255,255,.16),
+        0 18px 50px rgba(0,0,0,.45);
+      padding: 14px;
+    }
+    #panel.open { display: block; }
+
+    .icon-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 12px; }
+    .glass-round {
+      width: 64px; height: 64px; border: 0; border-radius: 50%;
+      background: rgba(255,255,255,0.16);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.4);
+      color: #fff; display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .glass-round svg { width: 26px; height: 26px; }
+    .glass-round:disabled { opacity: 0.35; }
+    .glass-round.extend { width: 52px; height: 52px; margin: 4px auto 0; display: flex; }
+    .glass-round.extend svg { width: 28px; height: 28px; }
+
+    .mod {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.12); border-radius: 18px;
+      padding: 8px 10px; margin-bottom: 10px;
+      box-sizing: border-box;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .mod .ico { width: 28px; height: 28px; flex: 0 0 28px; color: #fff; min-width: 0; }
+    .mod .ico svg { width: 28px; height: 28px; display: block; }
+    .mod input {
+      flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px;
+      background: rgba(0,0,0,0.28); color: #fff; font-size: 18px;
+      font-weight: 650; padding: 0 12px; text-align: right;
+      box-sizing: border-box;
+      -moz-appearance: textfield;
+    }
+    .mod input::-webkit-outer-spin-button,
+    .mod input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    /* 主间隔：短数字框，不得撑出面板 */
+    #interval-mod { min-width: 0; }
+    #p-interval {
+      flex: 0 0 auto;
+      width: 80px;
+      min-width: 0;
+      max-width: 88px;
+      margin-left: auto;
+      box-sizing: border-box;
+    }
+
+    .seg {
+      flex: 1; display: flex; gap: 6px; height: 44px;
+    }
+    .seg button {
+      flex: 1; border: 0; border-radius: 12px;
+      background: rgba(255,255,255,0.10); color: #fff;
+      font-size: 20px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .seg button.on {
+      background: rgba(255,255,255,0.88); color: #1c1c1e;
+    }
+    .seg .empty-box {
+      width: 22px; height: 16px; border: 2px solid currentColor;
+      border-radius: 4px; display: block;
+    }
+    #count-custom-wrap { display: none; margin-top: -4px; margin-bottom: 10px; }
+    #count-custom-wrap.show { display: block; }
+    #count-custom-wrap input {
+      width: 100%; height: 44px; border: 0; border-radius: 14px;
+      background: rgba(255,255,255,0.12); color: #fff; font-size: 18px;
+      font-weight: 650; padding: 0 14px; text-align: right;
+      -moz-appearance: textfield;
+    }
+    #count-custom-wrap input::-webkit-outer-spin-button,
+    #count-custom-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    #extend-wrap { display: flex; justify-content: center; }
+
+    #ring {
+      position: absolute; z-index: 21; pointer-events: auto;
+      width: 168px; height: 168px; display: none; transform: translate(-50%, -50%);
+    }
+    #ring.open { display: block; }
+    #ring button {
+      position: absolute; width: 56px; height: 56px; border-radius: 50%;
+      border: 0; background: rgba(255,255,255,0.16);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.4);
+      color: #fff; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #ring button svg { width: 24px; height: 24px; }
+    #ring .r-start { left: 56px; top: 0; }
+    #ring .r-pause { left: 112px; top: 56px; }
+    #ring .r-close { left: 56px; top: 112px; }
+    #ring .r-more { left: 0; top: 56px; }
+
+    .tap-mark {
+      position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+      border-radius: 50%; border: 2px solid #fff;
+      background: rgba(80, 160, 255, 0.55); pointer-events: none; z-index: 4;
+      animation: tapPulse 0.45s ease-out forwards;
+    }
+    @keyframes tapPulse {
+      from { transform: scale(0.4); opacity: 1; }
+      to { transform: scale(1.6); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 产品启动页 -->
+  <div id="home">
+    <div class="brand" data-i18n="brand">指替</div>
+    <div class="entries">
+      <button type="button" class="entry" id="enter-click" data-i18n="entryClick">点击</button>
+      <button type="button" class="entry" id="enter-swipe" data-i18n="entrySwipe">滑动</button>
+    </div>
+    <div id="swipe-hint" aria-live="polite"></div>
+
+    <div class="guide-title" data-i18n="guideClickTitle">点击</div>
+    <div class="guide-block" id="guide-click"></div>
+    <div class="guide-title" data-i18n="guideSwipeTitle">滑动</div>
+    <div class="guide-block" id="guide-swipe"></div>
+  </div>
+
+  <div id="work">
+    <div id="chrome">
+      <div class="dev-label">DEV · 验收（非产品启动页）</div>
+      <ol class="accept-list">
+        <li><span class="badge unk" id="a1">待测</span><span>① 圆点外、面板外、小叉外穿透</span></li>
+        <li><span class="badge unk" id="a2">待测</span><span>② 控件操作 ≠ 任务点击；蓝标只在圆心</span></li>
+        <li><span class="badge unk" id="a3">待测</span><span>③ 暂停/关闭/紧急停止后无新蓝标</span></li>
+      </ol>
+      <details class="options">
+        <summary>对照开关</summary>
+        <div class="opt-row">
+          <label>主点菜单</label>
+          <select id="opt-menu">
+            <option value="panel" selected>panel</option>
+            <option value="ring">ring</option>
+          </select>
+        </div>
+        <div class="opt-row">
+          <label>上限</label>
+          <select id="opt-max-dots">
+            <option value="8" selected>8</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+          </select>
+        </div>
+        <div class="opt-row">
+          <label>主间隔上限</label>
+          <select id="opt-interval-max">
+            <option value="60" selected>60</option>
+            <option value="30">30</option>
+            <option value="120">120</option>
+          </select>
+        </div>
+      </details>
+    </div>
+
+    <div id="stage">
+      <div id="fake-app">
+        <h2>App</h2>
+        <div class="hint">pass-through test</div>
+        <div class="card">
+          <button type="button" class="app-btn" data-name="保存">保存</button>
+          <button type="button" class="app-btn" data-name="下一步">下一步</button>
+          <button type="button" class="app-btn" data-name="取消">取消</button>
+        </div>
+        <div class="card" style="padding:0;">
+          <div class="list-item" data-name="A"><span>A</span><span>›</span></div>
+          <div class="list-item" data-name="B"><span>B</span><span>›</span></div>
+          <div class="list-item" data-name="C"><span>C</span><span>›</span></div>
+          <div class="list-item" data-name="D"><span>D</span><span>›</span></div>
+        </div>
+        <div class="card"><div id="fake-log">—</div></div>
+      </div>
+
+      <div id="overlay">
+        <svg id="lines"></svg>
+        <div id="dots"></div>
+        <div id="labels"></div>
+        <div id="x-host"></div>
+
+        <div id="panel">
+          <div class="icon-row">
+            <button type="button" class="glass-round" id="p-start" aria-label="Play">
+              <svg viewBox="0 0 26 26"><path fill="currentColor" d="M8 5.2v15.6c0 .9 1 1.4 1.7.9l11.2-7.8a1.1 1.1 0 0 0 0-1.8L9.7 4.3A1.1 1.1 0 0 0 8 5.2z"/></svg>
+            </button>
+            <button type="button" class="glass-round" id="p-pause" aria-label="Pause">
+              <svg viewBox="0 0 26 26" fill="currentColor"><rect x="7" y="5" width="4.2" height="16" rx="1.4"/><rect x="14.8" y="5" width="4.2" height="16" rx="1.4"/></svg>
+            </button>
+            <button type="button" class="glass-round" id="p-close" aria-label="Close">
+              <svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l12 12M19 7L7 19"/></svg>
+            </button>
+          </div>
+
+          <div class="mod" id="interval-mod">
+            <div class="ico" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="14" cy="15.2" r="2.55" fill="#fff" stroke="none"/>
+                <path d="M18.6 7.4a8.15 8.15 0 1 0 2.3 6.6"/>
+                <path d="M14.8 7.4h3.8V3.8"/>
+              </svg>
+            </div>
+            <input id="p-interval" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="1" aria-label="Interval seconds" />
+          </div>
+
+          <div class="mod" id="count-mod">
+            <div class="ico" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="#fff" stroke="none">
+                <circle cx="9.2" cy="9.2" r="2.35"/>
+                <circle cx="18.8" cy="9.2" r="2.35"/>
+                <circle cx="9.2" cy="18.8" r="2.35"/>
+                <circle cx="18.8" cy="18.8" r="2.35"/>
+              </svg>
+            </div>
+            <div class="seg" id="count-seg">
+              <button type="button" class="on" id="count-inf" aria-label="Unlimited">∞</button>
+              <button type="button" id="count-custom-btn" aria-label="Custom count"><span class="empty-box"></span></button>
+            </div>
+          </div>
+          <div id="count-custom-wrap">
+            <input id="p-count-custom" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="10" aria-label="Total count" />
+          </div>
+
+          <div id="extend-wrap">
+            <button type="button" class="glass-round extend" id="p-extend" aria-label="Extend">
+              <svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round">
+                <path d="M8 16h11M13.5 10.5v11"/>
+                <circle cx="24.2" cy="16" r="2.5" fill="#fff" stroke="none"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="ring">
+          <button type="button" class="r-start" id="r-start" aria-label="Play">
+            <svg viewBox="0 0 26 26"><path fill="currentColor" d="M8 5.2v15.6c0 .9 1 1.4 1.7.9l11.2-7.8a1.1 1.1 0 0 0 0-1.8L9.7 4.3A1.1 1.1 0 0 0 8 5.2z"/></svg>
+          </button>
+          <button type="button" class="r-pause" id="r-pause" aria-label="Pause">
+            <svg viewBox="0 0 26 26" fill="currentColor"><rect x="7" y="5" width="4.2" height="16" rx="1.4"/><rect x="14.8" y="5" width="4.2" height="16" rx="1.4"/></svg>
+          </button>
+          <button type="button" class="r-close" id="r-close" aria-label="Close">
+            <svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l12 12M19 7L7 19"/></svg>
+          </button>
+          <button type="button" class="r-more" id="r-more" aria-label="More">
+            <svg viewBox="0 0 26 26" fill="currentColor"><circle cx="6.5" cy="13" r="2"/><circle cx="13" cy="13" r="2"/><circle cx="19.5" cy="13" r="2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="notif">
+      <div class="row">
+        <button type="button" id="n-pause" aria-label="Pause">
+          <svg viewBox="0 0 26 26" fill="currentColor"><rect x="7" y="5" width="4.2" height="16" rx="1.4"/><rect x="14.8" y="5" width="4.2" height="16" rx="1.4"/></svg>
+        </button>
+        <button type="button" id="n-close" aria-label="Close">
+          <svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l12 12M19 7L7 19"/></svg>
+        </button>
+        <button type="button" class="emergency" id="n-emergency" aria-label="Emergency stop">
+          <svg viewBox="0 0 26 26" fill="#fff"><rect x="7" y="7" width="12" height="12" rx="2.2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+(() => {
+  const DOT = 56;
+  const DRAG_SLOP = 8;
+  const LONG_MS = 500;
+
+  const I18N = {
+    zh: {
+      brand: "指替",
+      entryClick: "点击",
+      entrySwipe: "滑动",
+      guideClickTitle: "点击",
+      guideSwipeTitle: "滑动",
+      swipeSoon: "本原型还没有滑动操作页",
+      clickGuide: [
+        { ico: "play", t: "播放：开始连点" },
+        { ico: "pause", t: "暂停：暂停" },
+        { ico: "close", t: "×：关闭点击，回到本页" },
+        { ico: "holdx", t: "长按圆点，右上角出现 ×：删除该点以及它后面的点；删除主点等于关闭" },
+        { ico: "drag", t: "按住圆点即可拖动。圆心小点才是真正触发点击的位置，把它放到需要点击的地方" },
+        { ico: "interval", t: "「点 + 回圈箭头」旁的数字：同一点再次点击的间隔（秒）" },
+        { ico: "count", t: "「总点击次数」旁的 ∞：不限次数；空框：自己填写总次数" },
+        { ico: "extend", t: "+●：新增一个联动点击" },
+        { ico: "delay", t: "两点连线上的数字：后一点相对前一点要等的时间（秒）" },
+        { ico: "tapdot", t: "未启动时，点任意圆点打开面板；要开始请按播放。运行中，点任意圆点立刻暂停。" },
+        { ico: "tapdot", t: "启动后，圆心平时是白点；真正点下去的那一下会亮一下绿。停下或暂停后变回红点。" },
+        { ico: "stop", t: "通知栏红色停止：紧急停止" },
+      ],
+      swipeGuide: [
+        { ico: "box", t: "方框是滑动的工作区" },
+        { ico: "play", t: "播放：开始回放；暂停：暂停；×：关闭，回到本页" },
+        { ico: "holdmenu", t: "长按方框约 2 秒，出现取消、暂停、移动。图标：取消 = 回退箭头，暂停 = 暂停键，移动 = 四向箭头。选移动后只能拖一次，松手后位置锁定。" },
+        { ico: "stop", t: "通知栏红色停止：紧急停止" },
+      ],
+    },
+    en: {
+      brand: "StandTap",
+      entryClick: "Tap",
+      entrySwipe: "Swipe",
+      guideClickTitle: "Tap",
+      guideSwipeTitle: "Swipe",
+      swipeSoon: "Swipe workspace is not in this prototype yet",
+      clickGuide: [
+        { ico: "play", t: "Play: start tapping" },
+        { ico: "pause", t: "Pause: pause" },
+        { ico: "close", t: "×: close tap mode and return here" },
+        { ico: "holdx", t: "Touch and hold a dot until a × appears: deletes that dot and every dot after it. Deleting the main dot closes the mode" },
+        { ico: "drag", t: "Drag a dot to move it. The small center speck is where the tap actually lands — place that speck on the spot you want to tap" },
+        { ico: "interval", t: "Number next to the dot-with-arrow: wait this many seconds before the same dot is tapped again" },
+        { ico: "count", t: "“Total taps” (four-dot icon): ∞ means no limit; empty box: set a total count" },
+        { ico: "extend", t: "+●: add a linked tap" },
+        { ico: "delay", t: "Number on the line between dots: wait this many seconds before the next dot" },
+        { ico: "tapdot", t: "When stopped, tap any dot to open the panel; press Play to start. While running, tap any dot to pause immediately." },
+        { ico: "tapdot", t: "While running, the center speck stays white between taps and flashes green at the moment of each tap. It turns red when stopped or paused." },
+        { ico: "stop", t: "Red stop in the notification: emergency stop" },
+      ],
+      swipeGuide: [
+        { ico: "box", t: "The box is the swipe area" },
+        { ico: "play", t: "Play: start playback; Pause: pause; ×: close and return here" },
+        { ico: "holdmenu", t: "Touch and hold the box for about 2 seconds for Cancel, Pause, and Move (Cancel = undo arrow, Pause = pause, Move = four-way arrows). After Move, you can drag once; releasing locks the position." },
+        { ico: "stop", t: "Red stop in the notification: emergency stop" },
+      ],
+    },
+  };
+
+  const ICO = {
+    play: `<svg viewBox="0 0 26 26"><path fill="currentColor" d="M8 5.2v15.6c0 .9 1 1.4 1.7.9l11.2-7.8a1.1 1.1 0 0 0 0-1.8L9.7 4.3A1.1 1.1 0 0 0 8 5.2z"/></svg>`,
+    pause: `<svg viewBox="0 0 26 26" fill="currentColor"><rect x="7" y="5" width="4.2" height="16" rx="1.4"/><rect x="14.8" y="5" width="4.2" height="16" rx="1.4"/></svg>`,
+    close: `<svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l12 12M19 7L7 19"/></svg>`,
+    holdx: `<svg viewBox="0 0 26 26"><circle cx="12" cy="14" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="19" cy="7" r="4.2" fill="#fff"/><path d="M17.6 5.6l2.8 2.8M20.4 5.6l-2.8 2.8" stroke="#222" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+    drag: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 5v16M5 13h16"/><path d="M13 5l-3 3M13 5l3 3M13 21l-3-3M13 21l3-3"/></svg>`,
+    interval: `<svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="15.2" r="2.55" fill="#fff" stroke="none"/><path d="M18.6 7.4a8.15 8.15 0 1 0 2.3 6.6"/><path d="M14.8 7.4h3.8V3.8"/></svg>`,
+    count: `<svg viewBox="0 0 28 28" fill="#fff"><circle cx="9.2" cy="9.2" r="2.35"/><circle cx="18.8" cy="9.2" r="2.35"/><circle cx="9.2" cy="18.8" r="2.35"/><circle cx="18.8" cy="18.8" r="2.35"/></svg>`,
+    extend: `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M8 16h11M13.5 10.5v11"/><circle cx="24.2" cy="16" r="2.5" fill="#fff" stroke="none"/></svg>`,
+    delay: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="13" r="3"/><circle cx="19" cy="13" r="3"/><path d="M10 13h6"/></svg>`,
+    tapdot: `<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="8" fill="rgba(255,255,255,.2)"/><circle cx="13" cy="13" r="3" fill="#e14b54"/></svg>`,
+    stop: `<svg viewBox="0 0 26 26" fill="#fff"><rect x="7" y="7" width="12" height="12" rx="2.2"/></svg>`,
+    box: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" rx="4"><rect x="5" y="6" width="16" height="14" rx="3"/></svg>`,
+    holdmenu: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 12h10M8 16h7"/><path d="M7 8l-2 2 2 2"/></svg>`,
+  };
+
+  const lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
+  const T = I18N[lang];
+
+  function fillHome() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (T[k]) el.textContent = T[k];
+    });
+    const mk = (arr, host) => {
+      host.innerHTML = "";
+      arr.forEach((row) => {
+        const div = document.createElement("div");
+        div.className = "guide-row";
+        const danger = row.ico === "stop" ? " danger" : "";
+        div.innerHTML = `<div class="guide-ico${danger}">${ICO[row.ico] || ""}</div><div>${row.t}</div>`;
+        host.appendChild(div);
+      });
+    };
+    mk(T.clickGuide, document.getElementById("guide-click"));
+    mk(T.swipeGuide, document.getElementById("guide-swipe"));
+  }
+
+  /** @typedef {{ id:string, x:number, y:number, delayBefore:number, isMain:boolean }} Dot */
+  const state = {
+    modeOn: false,
+    running: false,
+    dots: /** @type {Dot[]} */ ([]),
+    intervalSec: 1.0,
+    countInfinite: true,
+    countCustom: 10,
+    lastCustom: 10,
+    roundsDone: 0,
+    panelOpen: false,
+    ringOpen: false,
+    schedGen: 0,
+    scheduler: null,
+    stoppedHard: false,
+    deleteXId: null,
+    fireTimers: /** @type {Map<string, ReturnType<typeof setTimeout>>} */ (new Map()),
+    probe: {
+      underClicks: 0, underAfterPanel: false, panelWasOpen: false, panelRect: null,
+      taskFromChrome: false, taskAfterStop: false, stopArmed: false, taskClicks: 0,
+    },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    home: $("home"), work: $("work"), chrome: $("chrome"), notif: $("notif"),
+    stage: $("stage"), overlay: $("overlay"), dots: $("dots"), lines: $("lines"),
+    labels: $("labels"), xHost: $("x-host"), panel: $("panel"), ring: $("ring"),
+    fakeApp: $("fake-app"), fakeLog: $("fake-log"),
+    a1: $("a1"), a2: $("a2"), a3: $("a3"),
+  };
+
+  function maxDots() { return Number($("opt-max-dots").value) || 8; }
+  function intervalMax() { return Number($("opt-interval-max").value) || 60; }
+
+  function layoutChrome() {
+    const ch = els.chrome.classList.contains("visible") ? els.chrome.offsetHeight : 0;
+    document.documentElement.style.setProperty("--chrome-h", ch + "px");
+    const nh = els.notif.classList.contains("visible") ? els.notif.offsetHeight + 16 : 0;
+    document.documentElement.style.setProperty("--notif-h", nh + "px");
+  }
+  window.addEventListener("resize", layoutChrome);
+  new ResizeObserver(layoutChrome).observe(els.chrome);
+
+  function flash(el) {
+    if (!el) return;
+    el.classList.remove("flash");
+    void el.offsetWidth;
+    el.classList.add("flash");
+  }
+
+  function formatNum(sec) {
+    const n = Math.round(sec * 10) / 10;
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  }
+
+  function parseDelay(str) {
+    const v = Number(String(str).trim());
+    if (!Number.isFinite(v)) return null;
+    const rounded = Math.round(v * 10) / 10;
+    if (rounded < 0.1 || rounded > 999) return null;
+    return rounded;
+  }
+
+  function parseInterval(str) {
+    const v = Number(String(str).trim());
+    if (!Number.isFinite(v)) return null;
+    const rounded = Math.round(v * 10) / 10;
+    if (rounded < 0.1 || rounded > intervalMax()) return null;
+    return rounded;
+  }
+
+  function hideDeleteX() {
+    state.deleteXId = null;
+    els.xHost.innerHTML = "";
+  }
+
+  function showHome() {
+    els.home.classList.remove("hidden");
+    els.work.classList.remove("active");
+    els.chrome.classList.remove("visible");
+    els.notif.classList.remove("visible");
+  }
+
+  function showWorkShell() {
+    els.home.classList.add("hidden");
+    els.work.classList.add("active");
+    els.chrome.classList.add("visible");
+    els.notif.classList.add("visible");
+    layoutChrome();
+  }
+
+  function enterClickMode() {
+    showWorkShell();
+    state.modeOn = true;
+    state.running = false;
+    state.stoppedHard = false;
+    state.roundsDone = 0;
+    hideDeleteX();
+    const r = els.stage.getBoundingClientRect();
+    state.dots = [{ id: "d0", x: r.width * 0.5, y: r.height * 0.42, delayBefore: 0, isMain: true }];
+    closeMenus();
+    render();
+    updateAccept();
+  }
+
+  function exitToHome() {
+    stopScheduler(true);
+    clearDotFires();
+    state.modeOn = false;
+    state.running = false;
+    state.dots = [];
+    hideDeleteX();
+    closeMenus();
+    els.dots.innerHTML = "";
+    els.lines.innerHTML = "";
+    els.labels.innerHTML = "";
+    showHome();
+    updateAccept();
+  }
+
+  function closeMenus() {
+    state.panelOpen = false;
+    state.ringOpen = false;
+    els.panel.classList.remove("open");
+    els.ring.classList.remove("open");
+  }
+
+  function stopScheduler(clearRounds) {
+    state.schedGen++;
+    if (state.scheduler) {
+      clearTimeout(state.scheduler);
+      state.scheduler = null;
+    }
+    if (clearRounds) state.roundsDone = 0;
+  }
+
+  function clearDotFires() {
+    state.fireTimers.forEach((t) => clearTimeout(t));
+    state.fireTimers.clear();
+    els.dots.querySelectorAll(".dot.firing").forEach((el) => el.classList.remove("firing"));
+  }
+
+  /** 同点再次真实点击的大致周期（秒），用于缩短闪绿时长 */
+  function estimateSameDotCycleSec() {
+    let chain = 0.05 * Math.max(1, state.dots.length);
+    for (let i = 1; i < state.dots.length; i++) chain += state.dots[i].delayBefore;
+    return Math.max(state.intervalSec, chain);
+  }
+
+  function flashDotFire(dotId) {
+    if (!state.running || state.stoppedHard) return;
+    const el = els.dots.querySelector(`.dot[data-id="${dotId}"]`);
+    if (!el) return;
+    const prev = state.fireTimers.get(dotId);
+    if (prev) clearTimeout(prev);
+    el.classList.add("firing");
+    const ms = Math.min(200, Math.max(16, estimateSameDotCycleSec() * 1000));
+    const t = setTimeout(() => {
+      state.fireTimers.delete(dotId);
+      el.classList.remove("firing");
+    }, ms);
+    state.fireTimers.set(dotId, t);
+  }
+
+  function setRunning(on) {
+    if (!state.modeOn) return;
+    hideDeleteX();
+    if (on) {
+      commitIntervalFromInput();
+      commitCountFromUI();
+      state.stoppedHard = false;
+      state.probe.stopArmed = false;
+      state.probe.taskAfterStop = false;
+      state.running = true;
+      closeMenus();
+      clearDotFires();
+      render();
+      startScheduler();
+    } else {
+      if (state.running) state.probe.stopArmed = true;
+      state.running = false;
+      stopScheduler(false);
+      clearDotFires();
+      render();
+    }
+    updateAccept();
+  }
+
+  function emergencyStop() {
+    state.probe.stopArmed = true;
+    state.stoppedHard = true;
+    state.running = false;
+    stopScheduler(true);
+    clearDotFires();
+    hideDeleteX();
+    closeMenus();
+    render();
+    updateAccept();
+  }
+
+  function showTaskMark(x, y, fromScheduler, dotId) {
+    if (!fromScheduler) {
+      state.probe.taskFromChrome = true;
+      updateAccept();
+      return;
+    }
+    if (!state.running || state.stoppedHard) {
+      state.probe.taskAfterStop = true;
+      updateAccept();
+      return;
+    }
+    state.probe.taskClicks++;
+    if (dotId) flashDotFire(dotId);
+    const mark = document.createElement("div");
+    mark.className = "tap-mark";
+    mark.style.left = x + "px";
+    mark.style.top = y + "px";
+    els.overlay.appendChild(mark);
+    setTimeout(() => mark.remove(), 480);
+    updateAccept();
+  }
+
+  function waitSec(sec, gen) {
+    return new Promise((resolve) => {
+      if (gen !== state.schedGen) { resolve(); return; }
+      const id = setTimeout(() => {
+        if (state.scheduler === id) state.scheduler = null;
+        resolve();
+      }, Math.max(0, sec * 1000));
+      state.scheduler = id;
+    });
+  }
+
+  async function runRound(gen) {
+    if (gen !== state.schedGen || !state.running || state.stoppedHard) return;
+    const t0 = performance.now();
+    for (let i = 0; i < state.dots.length; i++) {
+      if (gen !== state.schedGen || !state.running || state.stoppedHard) return;
+      const d = state.dots[i];
+      if (i > 0) {
+        await waitSec(d.delayBefore, gen);
+        if (gen !== state.schedGen || !state.running || state.stoppedHard) return;
+      }
+      showTaskMark(d.x, d.y, true, d.id);
+      await waitSec(0.05, gen);
+    }
+    if (gen !== state.schedGen || !state.running || state.stoppedHard) return;
+    state.roundsDone++;
+    const limit = state.countInfinite ? Infinity : state.countCustom;
+    if (Number.isFinite(limit) && state.roundsDone >= limit) {
+      setRunning(false);
+      flash($("count-mod"));
+      return;
+    }
+    const elapsed = (performance.now() - t0) / 1000;
+    await waitSec(Math.max(0, state.intervalSec - elapsed), gen);
+    if (gen !== state.schedGen || !state.running || state.stoppedHard) return;
+    runRound(gen);
+  }
+
+  function startScheduler() {
+    stopScheduler(false);
+    state.roundsDone = 0;
+    runRound(state.schedGen);
+  }
+
+  function mainDot() { return state.dots.find((d) => d.isMain) || state.dots[0]; }
+
+  function clampDot(d) {
+    const r = els.stage.getBoundingClientRect();
+    const half = DOT / 2;
+    d.x = Math.min(Math.max(half + 4, d.x), r.width - half - 4);
+    d.y = Math.min(Math.max(half + 4, d.y), r.height - half - 4);
+  }
+
+  function render() {
+    if (!state.modeOn) return;
+    // 重建会冲掉 firing；停下必须全红；运行中平时白，正在闪的由 flashDotFire 再挂上
+    clearDotFires();
+    const color = state.running ? "running" : "red";
+    els.dots.innerHTML = "";
+    els.lines.innerHTML = "";
+    els.labels.innerHTML = "";
+
+    for (let i = 1; i < state.dots.length; i++) {
+      const a = state.dots[i - 1], b = state.dots[i];
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+      els.lines.appendChild(line);
+
+      const lab = document.createElement("div");
+      lab.className = "delay-label";
+      lab.textContent = formatNum(b.delayBefore);
+      lab.style.left = ((a.x + b.x) / 2) + "px";
+      lab.style.top = ((a.y + b.y) / 2) + "px";
+      lab.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hideDeleteX();
+        beginDelayEdit(lab, b);
+      });
+      els.labels.appendChild(lab);
+    }
+
+    state.dots.forEach((d) => {
+      const el = document.createElement("div");
+      el.className = `dot ${color}`;
+      el.dataset.id = d.id;
+      el.style.left = (d.x - DOT / 2) + "px";
+      el.style.top = (d.y - DOT / 2) + "px";
+      bindDotGestures(el, d);
+      els.dots.appendChild(el);
+    });
+
+    if (state.deleteXId) showDeleteXFor(state.deleteXId);
+    if (state.panelOpen) positionPanel();
+    if (state.ringOpen) positionRing();
+    syncPanelFields();
+  }
+
+  function beginDelayEdit(lab, dot) {
+    if (lab.classList.contains("editing")) return;
+    const prev = dot.delayBefore;
+    lab.classList.add("editing");
+    lab.textContent = "";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.inputMode = "decimal";
+    input.enterKeyHint = "done";
+    input.value = formatNum(prev);
+    lab.appendChild(input);
+    input.focus();
+    input.select();
+    const commit = () => {
+      const parsed = parseDelay(input.value);
+      if (parsed == null) {
+        flash(lab);
+        dot.delayBefore = prev;
+      } else dot.delayBefore = parsed;
+      render();
+    };
+    input.addEventListener("blur", commit);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); input.blur(); }
+    });
+    input.addEventListener("click", (e) => e.stopPropagation());
+  }
+
+  function showDeleteXFor(id) {
+    const d = state.dots.find((x) => x.id === id);
+    if (!d) { hideDeleteX(); return; }
+    els.xHost.innerHTML = "";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dot-x";
+    btn.setAttribute("aria-label", "Delete");
+    btn.innerHTML = "<span>×</span>";
+    btn.style.left = (d.x + DOT / 2 - 22) + "px";
+    btn.style.top = (d.y - DOT / 2 - 10) + "px";
+    btn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (d.isMain) {
+        state.probe.stopArmed = true;
+        exitToHome();
+      } else {
+        deleteFrom(id);
+      }
+    });
+    els.xHost.appendChild(btn);
+  }
+
+  function deleteFrom(id) {
+    const idx = state.dots.findIndex((d) => d.id === id);
+    if (idx <= 0) return;
+    if (state.running) setRunning(false);
+    else {
+      stopScheduler(false);
+      state.probe.stopArmed = true;
+    }
+    state.dots.splice(idx);
+    hideDeleteX();
+    closeMenus();
+    render();
+    updateAccept();
+  }
+
+  function openMenuForMain() {
+    hideDeleteX();
+    if ($("opt-menu").value === "ring") {
+      state.ringOpen = true; state.panelOpen = false;
+      els.ring.classList.add("open"); els.panel.classList.remove("open");
+      positionRing();
+    } else {
+      state.panelOpen = true; state.ringOpen = false;
+      els.panel.classList.add("open"); els.ring.classList.remove("open");
+      state.probe.panelWasOpen = true;
+      positionPanel();
+    }
+    syncPanelFields();
+  }
+
+  function positionPanel() {
+    const m = mainDot();
+    if (!m) return;
+    const r = els.stage.getBoundingClientRect();
+    const pw = els.panel.offsetWidth || 260;
+    const ph = els.panel.offsetHeight || 280;
+    let left = m.x + DOT / 2 + 10;
+    let top = m.y - ph / 2;
+    if (left + pw > r.width - 8) left = m.x - DOT / 2 - 10 - pw;
+    if (left < 8) left = 8;
+    if (top < 8) top = 8;
+    if (top + ph > r.height - 8) top = Math.max(8, r.height - ph - 8);
+    els.panel.style.left = left + "px";
+    els.panel.style.top = top + "px";
+    state.probe.panelRect = { left, top, right: left + pw, bottom: top + ph };
+  }
+
+  function positionRing() {
+    const m = mainDot();
+    if (!m) return;
+    els.ring.style.left = m.x + "px";
+    els.ring.style.top = m.y + "px";
+  }
+
+  function syncPanelFields() {
+    $("p-interval").value = formatNum(state.intervalSec);
+    $("count-inf").classList.toggle("on", state.countInfinite);
+    $("count-custom-btn").classList.toggle("on", !state.countInfinite);
+    $("count-custom-wrap").classList.toggle("show", !state.countInfinite);
+    $("p-count-custom").value = String(state.countCustom);
+    const ext = $("p-extend");
+    ext.disabled = state.dots.length >= maxDots();
+  }
+
+  function commitIntervalFromInput() {
+    const input = $("p-interval");
+    const parsed = parseInterval(input.value);
+    if (parsed == null) {
+      flash($("interval-mod"));
+      input.value = formatNum(state.intervalSec);
+      return false;
+    }
+    state.intervalSec = parsed;
+    input.value = formatNum(parsed);
+    return true;
+  }
+
+  function commitCountFromUI() {
+    if (state.countInfinite) return true;
+    const input = $("p-count-custom");
+    const n = Math.round(Number(String(input.value).trim()));
+    if (!Number.isFinite(n) || n < 1 || n > 9999) {
+      flash($("count-custom-wrap"));
+      input.value = String(state.countCustom);
+      return false;
+    }
+    state.countCustom = n;
+    state.lastCustom = n;
+    return true;
+  }
+
+  function onDotTap(d) {
+    hideDeleteX();
+    if (state.running) {
+      setRunning(false);
+      return;
+    }
+    // 未运行：任意圆点只开面板，不启动
+    openMenuForMain();
+  }
+
+  function extendDot() {
+    if (state.dots.length >= maxDots()) {
+      flash($("p-extend"));
+      syncPanelFields();
+      return;
+    }
+    const tail = state.dots[state.dots.length - 1];
+    const nd = {
+      id: "d" + Date.now(),
+      x: Math.min(tail.x + 72, els.stage.getBoundingClientRect().width - 40),
+      y: Math.min(tail.y + 48, els.stage.getBoundingClientRect().height - 40),
+      delayBefore: 1,
+      isMain: false,
+    };
+    clampDot(nd);
+    state.dots.push(nd);
+    hideDeleteX();
+    render();
+  }
+
+  function bindDotGestures(el, d) {
+    let mode = "none";
+    let startX = 0, startY = 0, origX = 0, origY = 0;
+    let longTimer = null;
+    const clearLong = () => { if (longTimer) { clearTimeout(longTimer); longTimer = null; } };
+
+    el.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      mode = "pending";
+      startX = e.clientX; startY = e.clientY;
+      origX = d.x; origY = d.y;
+      // 主点与次点均可长按出叉
+      longTimer = setTimeout(() => {
+        if (mode === "pending") {
+          state.deleteXId = d.id;
+          showDeleteXFor(d.id);
+          mode = "long";
+        }
+      }, LONG_MS);
+    });
+
+    el.addEventListener("pointermove", (e) => {
+      if (mode === "none" || mode === "long") return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (mode === "pending" && Math.hypot(dx, dy) > DRAG_SLOP) {
+        clearLong();
+        mode = "drag";
+        el.classList.add("dragging");
+        closeMenus();
+        hideDeleteX();
+      }
+      if (mode === "drag") {
+        d.x = origX + dx;
+        d.y = origY + dy;
+        clampDot(d);
+        el.style.left = (d.x - DOT / 2) + "px";
+        el.style.top = (d.y - DOT / 2) + "px";
+        renderLinesLive();
+      }
+    });
+
+    el.addEventListener("pointerup", () => {
+      clearLong();
+      el.classList.remove("dragging");
+      const was = mode;
+      mode = "none";
+      if (was === "drag") { render(); return; }
+      if (was === "pending") onDotTap(d);
+    });
+
+    el.addEventListener("pointercancel", () => {
+      clearLong();
+      mode = "none";
+      el.classList.remove("dragging");
+      render();
+    });
+  }
+
+  function renderLinesLive() {
+    els.lines.innerHTML = "";
+    els.labels.innerHTML = "";
+    for (let i = 1; i < state.dots.length; i++) {
+      const a = state.dots[i - 1], b = state.dots[i];
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+      els.lines.appendChild(line);
+      const lab = document.createElement("div");
+      lab.className = "delay-label";
+      lab.textContent = formatNum(b.delayBefore);
+      lab.style.left = ((a.x + b.x) / 2) + "px";
+      lab.style.top = ((a.y + b.y) / 2) + "px";
+      els.labels.appendChild(lab);
+    }
+  }
+
+  function logUnder(name, clientX, clientY) {
+    state.probe.underClicks++;
+    const r = els.stage.getBoundingClientRect();
+    const x = clientX - r.left;
+    const y = clientY - r.top;
+    els.fakeLog.textContent = `${name} (${Math.round(x)},${Math.round(y)}) · under ${state.probe.underClicks} · task ${state.probe.taskClicks}`;
+    if (!state.panelOpen && state.probe.panelRect) {
+      const pr = state.probe.panelRect;
+      if (x >= pr.left && x <= pr.right && y >= pr.top && y <= pr.bottom) state.probe.underAfterPanel = true;
+    }
+    updateAccept();
+  }
+
+  els.fakeApp.addEventListener("click", (e) => {
+    const btn = e.target.closest(".app-btn, .list-item");
+    document.querySelectorAll(".app-btn.hit").forEach((b) => b.classList.remove("hit"));
+    if (btn) {
+      if (btn.classList.contains("app-btn")) btn.classList.add("hit");
+      logUnder(btn.dataset.name || "list", e.clientX, e.clientY);
+    } else logUnder("blank", e.clientX, e.clientY);
+  });
+
+  els.fakeApp.addEventListener("pointerdown", () => {
+    if (state.panelOpen || state.ringOpen) {
+      if (state.panelOpen) positionPanel();
+      closeMenus();
+      state.probe.panelWasOpen = true;
+      hideDeleteX();
+      updateAccept();
+    }
+  }, true);
+
+  function wirePanel() {
+    const stop = (fn) => (e) => { e.stopPropagation(); fn(e); };
+    $("p-start").onclick = stop(() => {
+      if (!commitIntervalFromInput() || !commitCountFromUI()) return;
+      setRunning(true);
+    });
+    $("p-pause").onclick = stop(() => setRunning(false));
+    $("p-close").onclick = stop(() => {
+      state.probe.stopArmed = true;
+      exitToHome();
+    });
+    $("p-extend").onclick = stop(() => extendDot());
+
+    const interval = $("p-interval");
+    interval.addEventListener("blur", () => commitIntervalFromInput());
+    interval.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); interval.blur(); }
+    });
+
+    $("count-inf").onclick = stop(() => {
+      if (!state.countInfinite) state.lastCustom = state.countCustom;
+      state.countInfinite = true;
+      syncPanelFields();
+    });
+    $("count-custom-btn").onclick = stop(() => {
+      state.countInfinite = false;
+      state.countCustom = state.lastCustom;
+      syncPanelFields();
+      $("p-count-custom").focus();
+      $("p-count-custom").select();
+    });
+    const cc = $("p-count-custom");
+    cc.addEventListener("blur", () => commitCountFromUI());
+    cc.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); cc.blur(); }
+    });
+
+    $("r-start").onclick = stop(() => {
+      if (!commitIntervalFromInput() || !commitCountFromUI()) return;
+      setRunning(true);
+    });
+    $("r-pause").onclick = stop(() => setRunning(false));
+    $("r-close").onclick = stop(() => { state.probe.stopArmed = true; exitToHome(); });
+    $("r-more").onclick = stop(() => {
+      state.ringOpen = false; els.ring.classList.remove("open");
+      state.panelOpen = true; els.panel.classList.add("open");
+      positionPanel();
+    });
+  }
+
+  $("enter-click").onclick = () => enterClickMode();
+  $("enter-swipe").onclick = () => {
+    const hint = $("swipe-hint");
+    hint.textContent = T.swipeSoon;
+    hint.classList.add("show");
+    clearTimeout($("enter-swipe")._t);
+    $("enter-swipe")._t = setTimeout(() => hint.classList.remove("show"), 2200);
+  };
+
+  $("n-pause").onclick = () => setRunning(false);
+  $("n-close").onclick = () => { state.probe.stopArmed = true; exitToHome(); };
+  $("n-emergency").onclick = () => emergencyStop();
+
+  ["opt-max-dots", "opt-interval-max", "opt-menu"].forEach((id) => {
+    $(id).addEventListener("change", () => { if (state.modeOn) render(); });
+  });
+
+  function setBadge(el, status) {
+    el.className = "badge " + status;
+    el.textContent = status === "pass" ? "OK" : status === "fail" ? "NG" : "…";
+  }
+
+  function updateAccept() {
+    if (!els.a1) return;
+    if (state.probe.underClicks > 0) {
+      if (state.probe.panelWasOpen) setBadge(els.a1, state.probe.underAfterPanel ? "pass" : "unk");
+      else setBadge(els.a1, "pass");
+    } else setBadge(els.a1, "unk");
+    if (state.probe.taskFromChrome) setBadge(els.a2, "fail");
+    else if (state.modeOn || state.probe.taskClicks > 0) setBadge(els.a2, "pass");
+    else setBadge(els.a2, "unk");
+    if (state.probe.taskAfterStop) setBadge(els.a3, "fail");
+    else if (state.probe.stopArmed) setBadge(els.a3, "pass");
+    else setBadge(els.a3, "unk");
+  }
+
+  fillHome();
+  wirePanel();
+  showHome();
+  updateAccept();
+})();
+  </script>
+</body>
+</html>
