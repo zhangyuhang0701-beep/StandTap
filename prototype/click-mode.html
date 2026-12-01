@@ -71,11 +71,6 @@
     }
     #home .guide-ico svg { width: 22px; height: 22px; }
     #home .guide-ico.danger { background: rgba(209, 36, 47, 0.85); }
-    #swipe-hint {
-      margin-top: 8px; font-size: 13px; color: #c9a227;
-      opacity: 0; transition: opacity .25s; min-height: 1.2em;
-    }
-    #swipe-hint.show { opacity: 1; }
 
     /* —— 开发验收（非产品启动页） —— */
     #chrome {
@@ -107,7 +102,7 @@
     .opt-row label { flex: 1; color: #b0b8c6; }
 
     /* —— 通知栏图标 —— */
-    #notif {
+    #notif, #sw-notif {
       position: fixed; left: 8px; right: 8px;
       bottom: calc(8px + env(safe-area-inset-bottom, 0px));
       z-index: 900; display: none;
@@ -118,17 +113,17 @@
       box-shadow: inset 0 0.5px 0 rgba(255,255,255,.28), 0 12px 36px rgba(0,0,0,.4);
       pointer-events: auto;
     }
-    #notif.visible { display: block; }
-    #notif .row { display: flex; gap: 10px; justify-content: center; }
-    #notif button {
+    #notif.visible, #sw-notif.visible { display: block; }
+    #notif .row, #sw-notif .row { display: flex; gap: 10px; justify-content: center; }
+    #notif button, #sw-notif button {
       width: 56px; height: 56px; border: 0; border-radius: 50%;
       background: rgba(255,255,255,0.16);
       box-shadow: inset 0 0.5px 0 rgba(255,255,255,.35);
       color: #fff; display: flex; align-items: center; justify-content: center;
       padding: 0;
     }
-    #notif button svg { width: 24px; height: 24px; }
-    #notif .emergency {
+    #notif button svg, #sw-notif button svg { width: 24px; height: 24px; }
+    #notif .emergency, #sw-notif .emergency {
       background: #d1242f;
       box-shadow: inset 0 0.5px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(255,80,80,.35);
     }
@@ -142,15 +137,15 @@
       overflow: hidden; background: #1c2230;
     }
 
-    #fake-app {
+    #fake-app, #sw-fake {
       position: absolute; inset: 0; overflow: auto; touch-action: pan-y;
       padding: 12px 14px 24px;
       background:
         radial-gradient(120% 80% at 10% 0%, #243049 0%, transparent 55%),
         linear-gradient(180deg, #1a2030, #151a26);
     }
-    #fake-app h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
-    #fake-app .hint { font-size: 12px; color: #8b95a8; margin-bottom: 12px; }
+    #fake-app h2, #sw-fake h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+    #fake-app .hint, #sw-fake .hint { font-size: 12px; color: #8b95a8; margin-bottom: 12px; }
     .card {
       background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
       border-radius: 12px; padding: 12px; margin-bottom: 10px;
@@ -161,7 +156,7 @@
       color: #e8eaed; font-size: 14px; touch-action: manipulation;
     }
     .card button.app-btn.hit { outline: 2px solid #5b8def; background: #35507a; }
-    #fake-log { font-size: 11px; color: #9aa3b2; min-height: 3em; white-space: pre-wrap; }
+    #fake-log, #sw-log { font-size: 11px; color: #9aa3b2; min-height: 3em; white-space: pre-wrap; }
     .list-item {
       padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.06);
       font-size: 14px; display: flex; justify-content: space-between;
@@ -362,6 +357,192 @@
       from { transform: scale(0.4); opacity: 1; }
       to { transform: scale(1.6); opacity: 0; }
     }
+
+    /* —— 划线工作区（点击模式样式不动） —— */
+    #swipe-work { display: none; }
+    #swipe-work.active { display: block; }
+    #sw-chrome {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      background: linear-gradient(180deg, #161a22 0%, #12151c 100%);
+      border-bottom: 1px solid #2a3140; max-height: 32vh; overflow: auto;
+      padding: 6px 10px 8px; pointer-events: auto; display: none;
+    }
+    #sw-chrome.visible { display: block; }
+    #sw-chrome .dev-label { font-size: 10px; color: #8b95a8; margin-bottom: 4px; }
+    #sw-chrome .dev-note { font-size: 11px; color: #8b95a8; margin: 6px 0 0; line-height: 1.35; }
+    #sw-stage {
+      position: fixed; left: 0; right: 0;
+      top: var(--sw-chrome-h, 0px); bottom: var(--sw-notif-h, 88px);
+      overflow: hidden; background: #1c2230;
+    }
+    #sw-fake .sw-under {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 148px; z-index: 1; margin: 0;
+      display: block; padding: 12px; border-radius: 10px;
+      border: 1px solid #3d4a63; background: #2a354c; color: #e8eaed; font-size: 14px;
+    }
+    #sw-fake .sw-under.hit { outline: 2px solid #5b8def; background: #35507a; }
+    #sw-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+    #sw-glass {
+      position: absolute; border-radius: 28px; pointer-events: none;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.28);
+    }
+    #sw-glass.flash { animation: flashIn 0.35s ease; }
+    #sw-rim {
+      position: absolute; inset: 0; border-radius: 28px; pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.42);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.72),
+        inset 0 0 0 2px rgba(255,255,255,0.28),
+        inset 0 0 0 9px rgba(255,255,255,0.10),
+        inset 0 14px 18px rgba(255,255,255,0.16),
+        inset 0 -12px 16px rgba(0,0,0,0.18);
+    }
+    #sw-glass.playing #sw-rim {
+      border-color: rgba(90, 220, 140, 0.9);
+      box-shadow:
+        inset 0 1px 0 rgba(210,255,225,0.8),
+        inset 0 0 0 2px rgba(70, 210, 120, 0.95),
+        inset 0 0 0 9px rgba(40, 170, 90, 0.28),
+        inset 0 14px 18px rgba(180,255,200,0.2),
+        0 0 22px rgba(40, 180, 90, 0.38);
+    }
+    #sw-glass.recording #sw-rim {
+      border-color: rgba(255, 196, 120, 0.85);
+      box-shadow:
+        inset 0 1px 0 rgba(255,230,190,0.75),
+        inset 0 0 0 2px rgba(255, 176, 70, 0.8),
+        inset 0 0 0 9px rgba(255, 160, 40, 0.22);
+    }
+    #sw-glass.move-armed #sw-rim {
+      border-color: rgba(255,255,255,0.85);
+      box-shadow:
+        inset 0 0 0 2px rgba(255,255,255,0.9),
+        inset 0 0 0 9px rgba(190, 215, 255, 0.35),
+        0 0 0 1px rgba(255,255,255,0.35);
+    }
+    #sw-glass.pressing #sw-rim { animation: swPress 2s linear forwards; }
+    @keyframes swPress {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.65); }
+    }
+    #sw-trail {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 2; overflow: visible;
+    }
+    #sw-poly-base {
+      stroke: rgba(255,255,255,0.42); stroke-width: 3;
+      stroke-linecap: round; stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    #sw-poly-live {
+      stroke: rgba(255,255,255,0.96); stroke-width: 3.5;
+      stroke-linecap: round; stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    #sw-finger {
+      position: absolute; width: 22px; height: 22px; border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 0 0 2px rgba(34,177,90,0.0);
+      transform: translate(-50%, -50%);
+      display: none; pointer-events: none; z-index: 8;
+    }
+    #sw-finger.on { display: block; }
+    #sw-glass.playing #sw-finger { box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 0 0 2px rgba(34,177,90,0.85); }
+    #sw-hint {
+      position: absolute; left: 50%; top: 18%; transform: translate(-50%, -50%);
+      width: max-content; max-width: calc(100% - 28px);
+      text-align: center; font-size: 14px; font-weight: 650; line-height: 1.35;
+      color: #fff; letter-spacing: 0.01em;
+      padding: 8px 12px; border-radius: 12px;
+      background: rgba(18, 20, 26, 0.55);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.28);
+      opacity: 0; pointer-events: none; z-index: 3;
+    }
+    #sw-hint.show { opacity: 1; }
+    #sw-face, #sw-capture, #sw-grab { position: absolute; pointer-events: none; touch-action: none; }
+    #sw-face { inset: 28px; z-index: 4; }
+    #sw-face.on { pointer-events: auto; }
+    #sw-capture { inset: 0; z-index: 16; border-radius: 28px; }
+    #sw-capture.on { pointer-events: auto; cursor: crosshair; }
+    #sw-grab { inset: 0; z-index: 22; border-radius: 28px; }
+    #sw-grab.on { pointer-events: auto; cursor: grab; }
+    #sw-grab.on:active { cursor: grabbing; }
+    #sw-glass .edge, #sw-glass .corner {
+      position: absolute; pointer-events: auto; touch-action: none; background: transparent;
+    }
+    #sw-glass .edge { z-index: 5; }
+    #sw-glass .edge.n { left: 32px; right: 32px; top: 0; height: 28px; cursor: ns-resize; }
+    #sw-glass .edge.s { left: 32px; right: 32px; bottom: 0; height: 28px; cursor: ns-resize; }
+    #sw-glass .edge.w { top: 32px; bottom: 32px; left: 0; width: 28px; cursor: ew-resize; }
+    #sw-glass .edge.e { top: 32px; bottom: 32px; right: 0; width: 28px; cursor: ew-resize; }
+    #sw-glass .corner { width: 32px; height: 32px; z-index: 6; }
+    #sw-glass .corner.nw { left: 0; top: 0; cursor: nwse-resize; }
+    #sw-glass .corner.ne { right: 0; top: 0; cursor: nesw-resize; }
+    #sw-glass .corner.sw { left: 0; bottom: 0; cursor: nesw-resize; }
+    #sw-glass .corner.se { right: 0; bottom: 0; cursor: nwse-resize; }
+    #sw-glass .edge:hover, #sw-glass .corner:hover { background: rgba(255,255,255,0.07); }
+    #sw-params {
+      position: absolute; z-index: 25; display: none;
+      flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px;
+      width: max-content; max-width: 70vw;
+      pointer-events: none;
+    }
+    #sw-params.show { display: flex; }
+    #sw-params .mod,
+    #sw-params button,
+    #sw-params input,
+    #sw-count-custom-wrap { pointer-events: auto; }
+    #sw-params .mod { margin-bottom: 0; }
+    #sw-interval { width: 76px; flex: 0 0 auto; margin-left: auto; }
+    #sw-count-custom-wrap { display: none; width: 120px; }
+    #sw-count-custom-wrap.show { display: block; }
+    #sw-count-custom-wrap input {
+      width: 100%; height: 44px; border: 0; border-radius: 14px;
+      background: rgba(255,255,255,0.12); color: #fff; font-size: 18px;
+      font-weight: 650; padding: 0 14px; text-align: right;
+      -moz-appearance: textfield;
+    }
+    #sw-count-custom-wrap input::-webkit-outer-spin-button,
+    #sw-count-custom-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    #sw-actions {
+      position: absolute; right: 40px; bottom: 40px; z-index: 20;
+      display: flex; gap: 10px; align-items: center; pointer-events: none;
+    }
+    #sw-glass.compact #sw-actions { right: 8px; bottom: 8px; }
+    #sw-main, #sw-close, #sw-rerecord {
+      display: none; border: 0; border-radius: 50%; padding: 0; color: #fff;
+      background: rgba(255,255,255,0.16);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.4), 0 8px 20px rgba(0,0,0,.28);
+      align-items: center; justify-content: center; pointer-events: auto;
+    }
+    #sw-main.show, #sw-close.show, #sw-rerecord.show { display: flex; }
+    #sw-main, #sw-close { width: 64px; height: 64px; }
+    #sw-rerecord { width: 52px; height: 52px; }
+    #sw-glass.compact #sw-main, #sw-glass.compact #sw-close { width: 48px; height: 48px; }
+    #sw-main svg, #sw-close svg { width: 28px; height: 28px; display: block; }
+    #sw-rerecord svg { width: 22px; height: 22px; display: block; }
+    #sw-shield {
+      position: absolute; inset: 0; z-index: 30; display: none;
+      pointer-events: none; background: transparent;
+    }
+    #sw-shield.on { display: block; pointer-events: auto; }
+    #sw-menu {
+      position: absolute; z-index: 40; display: none; gap: 12px;
+      padding: 12px; border-radius: 22px; pointer-events: auto;
+      background: rgba(45, 45, 48, 0.55);
+      backdrop-filter: blur(28px) saturate(1.6);
+      -webkit-backdrop-filter: blur(28px) saturate(1.6);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.38), 0 14px 40px rgba(0,0,0,.45);
+    }
+    #sw-menu.on { display: flex; }
+    #sw-menu button {
+      width: 56px; height: 56px; border: 0; border-radius: 50%; padding: 0; color: #fff;
+      background: rgba(255,255,255,0.16);
+      box-shadow: inset 0 0.5px 0 rgba(255,255,255,.4);
+      display: flex; align-items: center; justify-content: center;
+    }
+    #sw-menu button svg { width: 26px; height: 26px; display: block; }
   </style>
 </head>
 <body>
@@ -372,7 +553,6 @@
       <button type="button" class="entry" id="enter-click" data-i18n="entryClick">点击</button>
       <button type="button" class="entry" id="enter-swipe" data-i18n="entrySwipe">滑动</button>
     </div>
-    <div id="swipe-hint" aria-live="polite"></div>
 
     <div class="guide-title" data-i18n="guideClickTitle">点击</div>
     <div class="guide-block" id="guide-click"></div>
@@ -524,6 +704,130 @@
     </div>
   </div>
 
+  <!-- 划线工作区。点击模式的圆点、面板、调度不在这里。 -->
+  <div id="swipe-work">
+    <div id="sw-chrome">
+      <div class="dev-label">DEV · 划线验收（非产品界面）</div>
+      <ol class="accept-list">
+        <li><span class="badge unk" id="sw-a1">待测</span><span>① 框外点击落到下层</span></li>
+        <li><span class="badge unk" id="sw-a2">待测</span><span>② 未录制、边/角起算时，框内大面落到下层</span></li>
+        <li><span class="badge unk" id="sw-a3">待测</span><span>③ 缩放、长按、移动不会开始回放</span></li>
+        <li><span class="badge unk" id="sw-a4">待测</span><span>④ 暂停 / 关闭 / 紧急停止后不再画新轨迹</span></li>
+      </ol>
+      <details class="options">
+        <summary>对照开关（未拍板）</summary>
+        <div class="opt-row">
+          <label for="sw-opt-long">长按起算</label>
+          <select id="sw-opt-long">
+            <option value="edge" selected>边 / 角（默认）</option>
+            <option value="box">整框（对照）</option>
+          </select>
+        </div>
+        <p class="dev-note">整框对照只在还没回放时生效：框内大面也会起算长按，这次触摸不传给下层。回放中大面仍然穿透。默认是边 / 角。</p>
+      </details>
+    </div>
+
+    <div id="sw-stage">
+      <div id="sw-fake">
+        <h2>App</h2>
+        <div class="hint">pass-through test</div>
+        <div class="card">
+          <button type="button" class="app-btn" data-name="保存">保存</button>
+          <button type="button" class="app-btn" data-name="下一步">下一步</button>
+          <button type="button" class="app-btn" data-name="取消">取消</button>
+        </div>
+        <div class="card" style="padding:0;">
+          <div class="list-item" data-name="A"><span>A</span><span>›</span></div>
+          <div class="list-item" data-name="B"><span>B</span><span>›</span></div>
+          <div class="list-item" data-name="C"><span>C</span><span>›</span></div>
+          <div class="list-item" data-name="D"><span>D</span><span>›</span></div>
+        </div>
+        <button type="button" class="app-btn sw-under" id="sw-under" data-name="框中">保存</button>
+        <div class="card"><div id="sw-log">—</div></div>
+      </div>
+
+      <div id="sw-overlay">
+        <div id="sw-glass">
+          <div id="sw-rim"></div>
+          <svg id="sw-trail" viewBox="0 0 1 1" preserveAspectRatio="none">
+            <polyline id="sw-poly-base" fill="none"></polyline>
+            <polyline id="sw-poly-live" fill="none"></polyline>
+          </svg>
+          <div id="sw-finger"></div>
+          <div id="sw-hint"></div>
+          <div id="sw-face"></div>
+          <div class="edge n" data-handle="n"></div>
+          <div class="edge s" data-handle="s"></div>
+          <div class="edge w" data-handle="w"></div>
+          <div class="edge e" data-handle="e"></div>
+          <div class="corner nw" data-handle="nw"></div>
+          <div class="corner ne" data-handle="ne"></div>
+          <div class="corner sw" data-handle="sw"></div>
+          <div class="corner se" data-handle="se"></div>
+          <div id="sw-capture"></div>
+          <div id="sw-actions">
+            <button type="button" id="sw-rerecord" aria-label="Record again">
+              <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 13.2a5.2 5.2 0 1 0 1.5-4.2"/><path d="M8 6.2v4.2h4.2"/></svg>
+            </button>
+            <button type="button" id="sw-main" aria-label="Record"></button>
+            <button type="button" id="sw-close" aria-label="Close">
+              <svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l12 12M19 7L7 19"/></svg>
+            </button>
+          </div>
+          <div id="sw-grab"></div>
+        </div>
+
+        <div id="sw-params">
+          <div class="mod" id="sw-interval-mod">
+            <div class="ico" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19c2.4-7 6-9 8-9s5.6 2 8 9"/><path d="M12 9.5h4"/><path d="M14 6.2V10"/></svg>
+            </div>
+            <input id="sw-interval" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="1" aria-label="Swipe interval seconds" />
+          </div>
+          <div class="mod" id="sw-count-mod">
+            <div class="ico" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.2A5.2 5.2 0 0 1 18.2 10"/><path d="M16.2 7.6 18.6 10.4 15.6 12"/><path d="M19 16.2A5.2 5.2 0 0 1 9.6 18.2"/><path d="M11.6 20.6 9.2 17.8 12.2 16.2"/></svg>
+            </div>
+            <div class="seg">
+              <button type="button" class="on" id="sw-count-inf" aria-label="Unlimited">∞</button>
+              <button type="button" id="sw-count-custom-btn" aria-label="Custom count"><span class="empty-box"></span></button>
+            </div>
+          </div>
+          <div id="sw-count-custom-wrap">
+            <input id="sw-count-num" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="10" aria-label="Repeat count" />
+          </div>
+        </div>
+
+        <div id="sw-shield"></div>
+        <div id="sw-menu">
+          <button type="button" id="sw-m-cancel" aria-label="Cancel">
+            <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11H16.5a4.5 4.5 0 1 1 0 9H13"/><path d="M12 8 8.5 11.2 12 14.4"/></svg>
+          </button>
+          <button type="button" id="sw-m-pause" aria-label="Pause">
+            <svg viewBox="0 0 26 26" fill="currentColor"><rect x="7" y="5" width="4.2" height="16" rx="1.4"/><rect x="14.8" y="5" width="4.2" height="16" rx="1.4"/></svg>
+          </button>
+          <button type="button" id="sw-m-move" aria-label="Move">
+            <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4.5v17M4.5 13h17"/><path d="M13 4.5 10.2 7.2M13 4.5l2.8 2.7M13 21.5l-2.8-2.7M13 21.5l2.8-2.7M4.5 13l2.7-2.8M4.5 13l2.7 2.8M21.5 13l-2.7-2.8M21.5 13l-2.7 2.8"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sw-notif">
+      <div class="row">
+        <button type="button" id="sw-n-pause" aria-label="Pause">
+          <svg viewBox="0 0 26 26" fill="currentColor"><rect x="7" y="5" width="4.2" height="16" rx="1.4"/><rect x="14.8" y="5" width="4.2" height="16" rx="1.4"/></svg>
+        </button>
+        <button type="button" id="sw-n-close" aria-label="Close">
+          <svg viewBox="0 0 26 26" stroke="currentColor" fill="none" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l12 12M19 7L7 19"/></svg>
+        </button>
+        <button type="button" class="emergency" id="sw-n-emergency" aria-label="Emergency stop">
+          <svg viewBox="0 0 26 26" fill="#fff"><rect x="7" y="7" width="12" height="12" rx="2.2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
 (() => {
   const DOT = 56;
@@ -537,7 +841,6 @@
       entrySwipe: "滑动",
       guideClickTitle: "点击",
       guideSwipeTitle: "滑动",
-      swipeSoon: "本原型还没有滑动操作页",
       clickGuide: [
         { ico: "play", t: "播放：开始连点" },
         { ico: "pause", t: "暂停：暂停" },
@@ -553,10 +856,14 @@
         { ico: "stop", t: "通知栏红色停止：紧急停止" },
       ],
       swipeGuide: [
-        { ico: "box", t: "方框是滑动的工作区" },
-        { ico: "play", t: "播放：开始回放；暂停：暂停；×：关闭，回到本页" },
-        { ico: "holdmenu", t: "长按方框约 2 秒，出现取消、暂停、移动。图标：取消 = 回退箭头，暂停 = 暂停键，移动 = 四向箭头。选移动后只能拖一次，松手后位置锁定。" },
-        { ico: "stop", t: "通知栏红色停止：紧急停止" },
+        { ico: "box", t: "玻璃方框是滑动的区域。拖动边缘或四角，可以改变大小。" },
+        { ico: "play", t: "右下角的播放用来开始录制。在框里滑一次，抬手就结束，这时不会自己开始滑。" },
+        { ico: "rerecord", t: "录完以后，大的播放才开始反复滑动。旁边的回转箭头会丢掉这一次，可以重新录。" },
+        { ico: "pause", t: "正在滑动时，大的暂停会停下来，刚才那一下还留着，可以再按播放。旁边的 × 会关闭并回到本页。" },
+        { ico: "swipeGap", t: "框上的数字是两遍滑动之间要等的秒数。" },
+        { ico: "count", t: "∞ 会一直重复。空框可以自己填重复多少次。" },
+        { ico: "holdmenu", t: "按住方框边缘大约 2 秒，会出现三个图标：回退箭头是取消并回到本页，暂停键是暂停，四向箭头是移动。选了移动之后只能拖一次，松手就停住。" },
+        { ico: "stop", t: "通知栏的红色方块会立刻停下。要再滑，需要再按播放。" },
       ],
     },
     en: {
@@ -565,7 +872,6 @@
       entrySwipe: "Swipe",
       guideClickTitle: "Tap",
       guideSwipeTitle: "Swipe",
-      swipeSoon: "Swipe workspace is not in this prototype yet",
       clickGuide: [
         { ico: "play", t: "Play: start tapping" },
         { ico: "pause", t: "Pause: pause" },
@@ -581,10 +887,14 @@
         { ico: "stop", t: "Red stop in the notification: emergency stop" },
       ],
       swipeGuide: [
-        { ico: "box", t: "The box is the swipe area" },
-        { ico: "play", t: "Play: start playback; Pause: pause; ×: close and return here" },
-        { ico: "holdmenu", t: "Touch and hold the box for about 2 seconds for Cancel, Pause, and Move (Cancel = undo arrow, Pause = pause, Move = four-way arrows). After Move, you can drag once; releasing locks the position." },
-        { ico: "stop", t: "Red stop in the notification: emergency stop" },
+        { ico: "box", t: "The glass box is where the swipe happens. Drag an edge or a corner to resize it." },
+        { ico: "play", t: "Play at the lower right starts recording. Swipe once inside the box and lift to finish. It does not play back on its own." },
+        { ico: "rerecord", t: "After recording, the large Play starts the repeating swipe. The curved arrow beside it throws that swipe away so you can record again." },
+        { ico: "pause", t: "While it is playing, the large Pause stops it and keeps the swipe, so you can press Play again. The × beside it closes and returns here." },
+        { ico: "swipeGap", t: "The number on the box is how many seconds to wait after one swipe before the next." },
+        { ico: "count", t: "∞ repeats without a limit. The empty box lets you type how many times." },
+        { ico: "holdmenu", t: "Hold an edge of the box for about 2 seconds. Three icons appear: the undo arrow cancels and returns here, pause pauses, and the four-way arrows move the box. After you choose move, you can drag once; letting go locks it." },
+        { ico: "stop", t: "The red square in the notification stops everything at once. Press Play again to continue." },
       ],
     },
   };
@@ -603,6 +913,8 @@
     stop: `<svg viewBox="0 0 26 26" fill="#fff"><rect x="7" y="7" width="12" height="12" rx="2.2"/></svg>`,
     box: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" rx="4"><rect x="5" y="6" width="16" height="14" rx="3"/></svg>`,
     holdmenu: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 12h10M8 16h7"/><path d="M7 8l-2 2 2 2"/></svg>`,
+    rerecord: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.2 13.2a5.2 5.2 0 1 0 1.5-4.2"/><path d="M8 6.2v4.2h4.2"/></svg>`,
+    swipeGap: `<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17c2.2-6 5.2-8 8-8s5.8 2 8 8"/><path d="M11 8h4"/><path d="M13 5.5V9"/></svg>`,
   };
 
   const lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
@@ -721,6 +1033,7 @@
   }
 
   function enterClickMode() {
+    if (window.StandTapSwipe) window.StandTapSwipe.hide();
     showWorkShell();
     state.modeOn = true;
     state.running = false;
@@ -735,6 +1048,7 @@
   }
 
   function exitToHome() {
+    if (window.StandTapSwipe) window.StandTapSwipe.hide();
     stopScheduler(true);
     clearDotFires();
     state.modeOn = false;
@@ -1290,11 +1604,7 @@
 
   $("enter-click").onclick = () => enterClickMode();
   $("enter-swipe").onclick = () => {
-    const hint = $("swipe-hint");
-    hint.textContent = T.swipeSoon;
-    hint.classList.add("show");
-    clearTimeout($("enter-swipe")._t);
-    $("enter-swipe")._t = setTimeout(() => hint.classList.remove("show"), 2200);
+    if (window.StandTapSwipe) window.StandTapSwipe.enter();
   };
 
   $("n-pause").onclick = () => setRunning(false);
@@ -1328,7 +1638,12 @@
   wirePanel();
   showHome();
   updateAccept();
+  window.StandTapClick = {
+    isOn: () => state.modeOn,
+    exitIfOn: () => { if (state.modeOn) exitToHome(); },
+  };
 })();
   </script>
+  <script src="swipe-workspace.js"></script>
 </body>
 </html>
