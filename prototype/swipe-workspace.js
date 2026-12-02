@@ -40,6 +40,7 @@
     rounds: 0,
     plays: 0,
     moveCount: 0,
+    freeDrags: 0,
     moveArmed: false,
     menuOpen: false,
     hintOn: true,
@@ -150,8 +151,12 @@
     hint.textContent = hintText;
     hint.classList.toggle("show", sw.on && sw.phase === "idle" && sw.hintOn);
     $("sw-capture").classList.toggle("on", sw.on && sw.phase === "recording");
-    const faceOn = sw.on && sw.wholeBoxLong && (sw.phase === "idle" || sw.phase === "ready") && !sw.moveArmed && !sw.menuOpen;
+    const faceOn = sw.on && sw.wholeBoxLong && sw.phase === "idle" && !sw.moveArmed && !sw.menuOpen;
     $("sw-face").classList.toggle("on", faceOn);
+    const holdOn = sw.on && (sw.phase === "ready" || sw.phase === "playing") && !sw.moveArmed && !sw.menuOpen;
+    const hold = $("sw-hold");
+    hold.classList.toggle("on", holdOn);
+    hold.classList.toggle("free", holdOn && sw.phase === "ready");
     $("sw-grab").classList.toggle("on", sw.on && sw.moveArmed);
     $("sw-params").classList.toggle("show", sw.on && sw.phase === "ready" && !sw.moveArmed);
     const hideActs = !sw.on || sw.phase === "recording" || sw.moveArmed;
@@ -621,6 +626,58 @@
     el.addEventListener("pointercancel", finish);
   }
 
+  function moveBoxBy(box0, dx, dy) {
+    const m = stageSize();
+    sw.box.x = clamp(box0.x + dx, MARGIN, Math.max(MARGIN, m.w - box0.w - MARGIN));
+    sw.box.y = clamp(box0.y + dy, MARGIN, Math.max(MARGIN, m.h - box0.h - MARGIN));
+    sw.box.w = box0.w;
+    sw.box.h = box0.h;
+    layout();
+  }
+
+  function bindHold() {
+    const hold = $("sw-hold");
+    let mode = "none";
+    let sx = 0;
+    let sy = 0;
+    let box0 = null;
+    hold.addEventListener("pointerdown", (e) => {
+      if (!primary(e)) return;
+      if (!sw.on || sw.menuOpen || sw.moveArmed) return;
+      if (sw.phase !== "ready" && sw.phase !== "playing") return;
+      e.preventDefault();
+      e.stopPropagation();
+      hold.setPointerCapture(e.pointerId);
+      mode = "pending";
+      sx = e.clientX;
+      sy = e.clientY;
+      box0 = { x: sw.box.x, y: sw.box.y, w: sw.box.w, h: sw.box.h };
+    });
+    hold.addEventListener("pointermove", (e) => {
+      if (mode === "none" || mode === "blocked") return;
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      if (mode === "pending" && Math.hypot(dx, dy) > EDGE_SLOP) {
+        if (sw.phase !== "ready") {
+          mode = "blocked";
+          return;
+        }
+        mode = "drag";
+      }
+      if (mode === "drag") moveBoxBy(box0, e.clientX - sx, e.clientY - sy);
+    });
+    const end = () => {
+      const was = mode;
+      mode = "none";
+      if (was === "drag") {
+        sw.freeDrags++;
+        updateAccept();
+      }
+    };
+    hold.addEventListener("pointerup", end);
+    hold.addEventListener("pointercancel", end);
+  }
+
   function bindGrab() {
     const grab = $("sw-grab");
     let dragging = false;
@@ -638,14 +695,7 @@
     });
     grab.addEventListener("pointermove", (e) => {
       if (!dragging) return;
-      const m = stageSize();
-      let x = box0.x + (e.clientX - sx);
-      let y = box0.y + (e.clientY - sy);
-      x = clamp(x, MARGIN, Math.max(MARGIN, m.w - sw.box.w - MARGIN));
-      y = clamp(y, MARGIN, Math.max(MARGIN, m.h - sw.box.h - MARGIN));
-      sw.box.x = x;
-      sw.box.y = y;
-      layout();
+      moveBoxBy(box0, e.clientX - sx, e.clientY - sy);
     });
     const end = () => {
       if (!dragging) return;
@@ -758,6 +808,7 @@
     sw.rounds = 0;
     sw.plays = 0;
     sw.moveCount = 0;
+    sw.freeDrags = 0;
     sw.moveArmed = false;
     sw.menuOpen = false;
     sw.hintOn = true;
@@ -799,6 +850,7 @@
 
   document.querySelectorAll("#sw-glass [data-handle]").forEach((el) => bindHandle(el, el.dataset.handle));
   bindHandle($("sw-face"), "face");
+  bindHold();
   bindGrab();
   bindCapture();
   $("sw-glass").addEventListener("contextmenu", (e) => e.preventDefault());
@@ -900,6 +952,7 @@
       rounds: sw.rounds,
       plays: sw.plays,
       moveCount: sw.moveCount,
+      freeDrags: sw.freeDrags,
       stoppedHard: sw.stoppedHard,
       hint: $("sw-hint").textContent,
     }),

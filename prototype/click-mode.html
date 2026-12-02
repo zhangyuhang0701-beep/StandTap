@@ -460,9 +460,11 @@
       opacity: 0; pointer-events: none; z-index: 3;
     }
     #sw-hint.show { opacity: 1; }
-    #sw-face, #sw-capture, #sw-grab { position: absolute; pointer-events: none; touch-action: none; }
-    #sw-face { inset: 28px; z-index: 4; }
-    #sw-face.on { pointer-events: auto; }
+    #sw-face, #sw-hold, #sw-capture, #sw-grab { position: absolute; pointer-events: none; touch-action: none; }
+    #sw-face, #sw-hold { inset: 28px; z-index: 4; }
+    #sw-face.on, #sw-hold.on { pointer-events: auto; }
+    #sw-hold.free { cursor: grab; }
+    #sw-hold.free:active { cursor: grabbing; }
     #sw-capture { inset: 0; z-index: 16; border-radius: 28px; }
     #sw-capture.on { pointer-events: auto; cursor: crosshair; }
     #sw-grab { inset: 0; z-index: 22; border-radius: 28px; }
@@ -710,7 +712,7 @@
       <div class="dev-label">DEV · 划线验收（非产品界面）</div>
       <ol class="accept-list">
         <li><span class="badge unk" id="sw-a1">待测</span><span>① 框外点击落到下层</span></li>
-        <li><span class="badge unk" id="sw-a2">待测</span><span>② 未录制、边/角起算时，框内大面落到下层</span></li>
+        <li><span class="badge unk" id="sw-a2">待测</span><span>② 还没划线时，框内空白落到下层（边/角起算）</span></li>
         <li><span class="badge unk" id="sw-a3">待测</span><span>③ 缩放、长按、移动不会开始回放</span></li>
         <li><span class="badge unk" id="sw-a4">待测</span><span>④ 暂停 / 关闭 / 紧急停止后不再画新轨迹</span></li>
       </ol>
@@ -723,7 +725,7 @@
             <option value="box">整框（对照）</option>
           </select>
         </div>
-        <p class="dev-note">整框对照只在还没回放时生效：框内大面也会起算长按，这次触摸不传给下层。回放中大面仍然穿透。默认是边 / 角。</p>
+        <p class="dev-note">整框对照只在还没录下划线时，用来比较长按从哪起算。一开始录，或已经有划线之后，框盖住的范围不再穿透，和这个开关无关。默认是边 / 角。</p>
       </details>
     </div>
 
@@ -756,6 +758,7 @@
           <div id="sw-finger"></div>
           <div id="sw-hint"></div>
           <div id="sw-face"></div>
+          <div id="sw-hold"></div>
           <div class="edge n" data-handle="n"></div>
           <div class="edge s" data-handle="s"></div>
           <div class="edge w" data-handle="w"></div>
@@ -860,6 +863,7 @@
         { ico: "play", t: "右下角的播放用来开始录制。在框里滑一次，抬手就结束，这时不会自己开始滑。" },
         { ico: "rerecord", t: "录完以后，大的播放才开始反复滑动。旁边的回转箭头会丢掉这一次，可以重新录。" },
         { ico: "pause", t: "正在滑动时，大的暂停会停下来，刚才那一下还留着，可以再按播放。旁边的 × 会关闭并回到本页。" },
+        { ico: "drag", t: "停下或暂停时，按住框里可以拖动方框，松手后还能再拖。" },
         { ico: "swipeGap", t: "框上的数字是两遍滑动之间要等的秒数。" },
         { ico: "count", t: "∞ 会一直重复。空框可以自己填重复多少次。" },
         { ico: "holdmenu", t: "按住方框边缘大约 2 秒，会出现三个图标：回退箭头是取消并回到本页，暂停键是暂停，四向箭头是移动。选了移动之后只能拖一次，松手就停住。" },
@@ -891,6 +895,7 @@
         { ico: "play", t: "Play at the lower right starts recording. Swipe once inside the box and lift to finish. It does not play back on its own." },
         { ico: "rerecord", t: "After recording, the large Play starts the repeating swipe. The curved arrow beside it throws that swipe away so you can record again." },
         { ico: "pause", t: "While it is playing, the large Pause stops it and keeps the swipe, so you can press Play again. The × beside it closes and returns here." },
+        { ico: "drag", t: "When it is stopped or paused, hold inside the box to drag it. Let go, then you can hold and drag it again." },
         { ico: "swipeGap", t: "The number on the box is how many seconds to wait after one swipe before the next." },
         { ico: "count", t: "∞ repeats without a limit. The empty box lets you type how many times." },
         { ico: "holdmenu", t: "Hold an edge of the box for about 2 seconds. Three icons appear: the undo arrow cancels and returns here, pause pauses, and the four-way arrows move the box. After you choose move, you can drag once; letting go locks it." },
