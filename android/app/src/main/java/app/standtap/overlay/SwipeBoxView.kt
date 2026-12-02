@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import app.standtap.R
 import app.standtap.engine.NormPoint
+import app.standtap.engine.SwipeMath
 import kotlin.math.min
 
 enum class SwipePhase { IDLE, RECORDING, READY, PLAYING }
@@ -127,9 +128,20 @@ class SwipeBoxView(context: Context) : FrameLayout(context) {
         invalidate()
     }
 
+    private var touchOnControl = false
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN && hitControl(ev.x, ev.y)) return false
-        return true
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchOnControl = hitControl(ev.x, ev.y)
+                return false
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                touchOnControl = false
+                return false
+            }
+        }
+        return !touchOnControl
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -140,18 +152,21 @@ class SwipeBoxView(context: Context) : FrameLayout(context) {
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         val w = right - left
         val h = bottom - top
+        val place = SwipeMath.startButtonRect(w.toFloat(), h.toFloat(), density)
+        val insetLeft = place[0].toInt()
+        val insetTop = place[1].toInt()
+        val button = place[2].toInt().coerceAtLeast(1)
         val compact = w < dp(260) || h < dp(210)
-        val inset = if (compact) dp(8) else dp(16)
-        val button = if (compact) dp(48) else dp(64)
         val small = if (compact) dp(44) else dp(52)
         val gap = dp(10)
+        val edgeInset = if (compact) dp(8) else dp(16)
         params.measure(
-            MeasureSpec.makeMeasureSpec((w - inset * 2).coerceAtLeast(dp(40)), MeasureSpec.AT_MOST),
+            MeasureSpec.makeMeasureSpec((w - edgeInset * 2).coerceAtLeast(dp(40)), MeasureSpec.AT_MOST),
             MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST)
         )
-        params.layout(inset, inset, inset + params.measuredWidth, inset + params.measuredHeight)
-        var x = w - inset
-        val y = h - inset
+        params.layout(edgeInset, edgeInset, edgeInset + params.measuredWidth, edgeInset + params.measuredHeight)
+        var x = insetLeft + button
+        val y = insetTop + button
         if (closeButton.visibility == VISIBLE) {
             closeButton.measure(spec(button), spec(button))
             closeButton.layout(x - button, y - button, x, y)
@@ -324,7 +339,7 @@ class SwipeBoxView(context: Context) : FrameLayout(context) {
             background = context.getDrawable(R.drawable.bg_glass_round)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(dp(16), dp(16), dp(16), dp(16))
-            setOnClickListener { click() }
+            onOverlayTap(click)
         }
     }
 

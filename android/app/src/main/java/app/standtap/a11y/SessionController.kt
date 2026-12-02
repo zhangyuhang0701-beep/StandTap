@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import app.standtap.overlay.ClickController
 import app.standtap.overlay.GesturePlayer
+import app.standtap.overlay.RestrictionNotice
 import app.standtap.overlay.StopNotification
 import app.standtap.overlay.SwipeController
 import app.standtap.overlay.WindowHost
@@ -22,8 +23,19 @@ class SessionController(private val service: StandTapAccessibilityService) {
 
     private val host = WindowHost(service)
     private val gestures = GesturePlayer(service)
-    private val click = ClickController(service, host, gestures, onLeave = { close() }, onChanged = { refreshNotif() })
-    private val swipe = SwipeController(service, host, gestures, onLeave = { close() }, onChanged = { refreshNotif() })
+    private val notice = RestrictionNotice(service, host)
+    private val click = ClickController(
+        service, host, gestures,
+        onLeave = { close() },
+        onChanged = { refreshNotif() },
+        onBlocked = { notice.show() }
+    )
+    private val swipe = SwipeController(
+        service, host, gestures,
+        onLeave = { close() },
+        onChanged = { refreshNotif() },
+        onBlocked = { notice.show() }
+    )
 
     fun enterClick() {
         if (mode == Mode.CLICK && click.active) return
@@ -64,6 +76,7 @@ class SessionController(private val service: StandTapAccessibilityService) {
     fun close() {
         click.exit()
         swipe.exit()
+        notice.dismiss()
         mode = Mode.NONE
         stopNotif()
         val home = Intent(service, MainActivity::class.java)
@@ -78,6 +91,7 @@ class SessionController(private val service: StandTapAccessibilityService) {
     fun shutdown() {
         click.exit()
         swipe.exit()
+        notice.dismiss()
         mode = Mode.NONE
         host.removeAll()
         stopNotif()

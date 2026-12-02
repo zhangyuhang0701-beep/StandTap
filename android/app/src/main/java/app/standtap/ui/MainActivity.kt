@@ -106,6 +106,8 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         refreshBanner()
         refreshPermissionRows()
+        findViewById<View>(R.id.xiaomiCard).visibility =
+            if (SystemPages.isXiaomi() && homeScroll.visibility == View.VISIBLE) View.VISIBLE else View.GONE
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -117,6 +119,8 @@ class MainActivity : AppCompatActivity() {
         homeScroll.visibility = View.VISIBLE
         settings.visibility = View.GONE
         onboarding.visibility = View.GONE
+        findViewById<View>(R.id.xiaomiCard).visibility =
+            if (SystemPages.isXiaomi()) View.VISIBLE else View.GONE
         fillGuides()
         refreshBanner()
     }

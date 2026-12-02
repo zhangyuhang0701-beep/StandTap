@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -32,7 +33,8 @@ class ClickController(
     private val host: WindowHost,
     private val gestures: GesturePlayer,
     private val onLeave: () -> Unit,
-    private val onChanged: () -> Unit
+    private val onChanged: () -> Unit,
+    private val onBlocked: () -> Unit
 ) {
     var active = false
         private set
@@ -86,29 +88,29 @@ class ClickController(
         countInput.setText(countCustom.toString())
         intervalInput.imeOptions = EditorInfo.IME_ACTION_DONE
         countInput.imeOptions = EditorInfo.IME_ACTION_DONE
-        panel.findViewById<View>(R.id.panelStart).setOnClickListener {
+        panel.findViewById<View>(R.id.panelStart).onOverlayTap {
             noteControl()
             if (commitFields()) start()
         }
-        panel.findViewById<View>(R.id.panelPause).setOnClickListener {
+        panel.findViewById<View>(R.id.panelPause).onOverlayTap {
             noteControl()
             pause()
         }
-        panel.findViewById<View>(R.id.panelClose).setOnClickListener {
+        panel.findViewById<View>(R.id.panelClose).onOverlayTap {
             noteControl()
             onLeave()
         }
-        extendButton.setOnClickListener {
+        extendButton.onOverlayTap {
             noteControl()
             extend()
         }
-        countInfiniteView.setOnClickListener {
+        countInfiniteView.onOverlayTap {
             noteControl()
             countInfinite = true
             syncCountUi()
             placePanel()
         }
-        countCustomView.setOnClickListener {
+        countCustomView.onOverlayTap {
             noteControl()
             countInfinite = false
             countCustom = lastCustom
@@ -128,10 +130,10 @@ class ClickController(
                 false
             }
         }
-        deleteMark.setOnClickListener {
+        deleteMark.onOverlayTap {
             noteControl()
-            val id = deleteId ?: return@setOnClickListener
-            val dot = dots.find { it.id == id } ?: return@setOnClickListener
+            val id = deleteId ?: return@onOverlayTap
+            val dot = dots.find { it.id == id } ?: return@onOverlayTap
             if (dot.isMain) onLeave() else deleteFrom(id)
         }
     }
@@ -230,9 +232,13 @@ class ClickController(
                 after((intervalMs() - elapsed).coerceAtLeast(0L)) { runRound(g) }
             }
         }
-        val sent = gestures.tap(dot.x, dot.y) { step() }
+        var accepted = false
+        val sent = gestures.tap(dot.x, dot.y) { if (accepted) step() }
+        accepted = sent
         if (!sent) {
+            Log.i(TAG, "click dispatch rejected")
             pause()
+            onBlocked()
             return
         }
         after(GesturePlayer.TAP_MS + 500L) { step() }
@@ -275,6 +281,7 @@ class ClickController(
     private fun syncAll() {
         if (!active) return
         val screen = host.screen()
+        val linesAreNew = dots.size > 1 && !host.contains("c:lines")
         if (dots.size > 1) {
             lines.segments = (1 until dots.size).map { i ->
                 floatArrayOf(dots[i - 1].x, dots[i - 1].y, dots[i].x, dots[i].y)
@@ -312,7 +319,7 @@ class ClickController(
             val dot = dots[i]
             val chip = chips.getOrPut(dot.id) {
                 DelayChip(context).apply {
-                    label.setOnClickListener { beginDelayEdit(dot.id) }
+                    label.onOverlayTap { beginDelayEdit(dot.id) }
                     editor.setOnEditorActionListener { v, action, _ ->
                         if (action == EditorInfo.IME_ACTION_DONE) {
                             commitDelay(dot.id)
@@ -341,6 +348,11 @@ class ClickController(
         }
         if (deleteId != null) placeDelete() else host.remove("c:x")
         if (panelOpen) placePanel() else host.remove("c:panel")
+        if (linesAreNew) {
+            for (dot in dots) host.bringToFront("c:dot:${dot.id}")
+            for (i in 1 until dots.size) host.bringToFront("c:chip:${dots[i].id}")
+            if (panelOpen) host.bringToFront("c:panel")
+        }
     }
 
     private fun paintSpecks() {
@@ -447,10 +459,12 @@ class ClickController(
         if (left < 8) left = 8
         if (top < 8) top = 8
         if (top + ph > screen.height() - 8) top = (screen.height() - ph - 8).coerceAtLeast(8)
+        val firstPanel = !host.contains("c:panel")
         host.upsert(
             "c:panel", panel, left, top, pw, ph,
             touchable = true, focusable = panelFocus, watchOutside = true
         )
+        if (firstPanel) host.bringToFront("c:panel")
     }
 
     private fun placeDelete() {
@@ -552,7 +566,9 @@ class ClickController(
     }
 
     private fun commitInterval(): Boolean {
-        val parsed = TimeValues.parseInterval(intervalInput.text?.toString().orEmpty())
+        val raw = intervalInput.text?.toString().orEmpty().trim().replace(',', '.').replace('，', '.')
+        if (raw.isEmpty()) return true
+        val parsed = TimeValues.parseInterval(raw)
         if (parsed == null) {
             flash(intervalRow)
             intervalInput.setText(TimeValues.formatSeconds(interval))
@@ -655,6 +671,7 @@ class ClickController(
     private fun dp(v: Int): Int = (v * density + 0.5f).toInt()
 
     companion object {
+        private const val TAG = "StandTap"
         private const val MODE_NONE = 0
         private const val MODE_PENDING = 1
         private const val MODE_DRAG = 2

@@ -63,6 +63,14 @@
     <string name="notif_pause">Pause</string>
     <string name="notif_close">Close</string>
     <string name="notif_emergency">Emergency stop</string>
+    <string name="blocked_title">It did not start</string>
+    <string name="blocked_body">The system blocked this tap or swipe, so Start did not run. Check each item:\n1. On App info, turn on Allow restricted settings\n2. Keep StandTap on in Accessibility\n3. Set the battery policy to unrestricted\n4. Allow autostart</string>
+    <string name="open_app_info">App info</string>
+    <string name="open_a11y">Accessibility</string>
+    <string name="open_battery">Battery</string>
+    <string name="open_autostart">Autostart</string>
+    <string name="notice_dismiss">OK</string>
+    <string name="xiaomi_home">On Xiaomi, if Start does nothing: open App info and turn on Allow restricted settings, keep StandTap on in Accessibility, set battery to unrestricted, and allow autostart.</string>
     <string name="disclose_title">Read this before turning it on</string>
     <string name="disclose_body">StandTap repeats taps or swipes at the spots you set, on top of other apps, so you don\'t have to keep doing the same touch yourself.\n\nThat needs StandTap\'s accessibility service. The service does two things only: it draws the dots or the box you can see, and after you press Start it sends the taps or swipes you set.\n\nStandTap does not read the words or the picture on the screen, and it does not decide for itself where to tap. It is not a screen reader.\n\nYou can refuse. If you refuse, the home screen still opens, but StandTap cannot tap or swipe other apps. You can turn the service off in system settings at any time.\n\nWhile a mode is open, the notification shade keeps pause, close, and a red emergency stop. Emergency stop halts it immediately and does not send another tap or swipe.\n\nUse it only on your own device, for your own tasks.</string>
     <string name="disclose_accept">I understand, turn on accessibility</string>

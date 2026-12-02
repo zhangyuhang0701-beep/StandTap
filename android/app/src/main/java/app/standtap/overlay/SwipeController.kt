@@ -31,7 +31,8 @@ class SwipeController(
     private val host: WindowHost,
     private val gestures: GesturePlayer,
     private val onLeave: () -> Unit,
-    private val onChanged: () -> Unit
+    private val onChanged: () -> Unit,
+    private val onBlocked: () -> Unit
 ) {
     var active = false
         private set
@@ -67,7 +68,7 @@ class SwipeController(
         background = context.getDrawable(R.drawable.bg_glass_round)
         contentDescription = context.getString(R.string.cd_start)
         scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-        setOnClickListener { onMain() }
+        onOverlayTap { onMain() }
     }
     private val menu = buildMenu()
 
@@ -84,11 +85,11 @@ class SwipeController(
         boxView.onRerecord = { rerecord() }
         boxView.onClose = { onLeave() }
         boxView.onCommitFields = { commitFields() }
-        boxView.countInfinite.setOnClickListener {
+        boxView.countInfinite.onOverlayTap {
             countInfinite = true
             syncCountUi()
         }
-        boxView.countCustom.setOnClickListener {
+        boxView.countCustom.onOverlayTap {
             countInfinite = false
             countCustom = lastCustom
             syncCountUi()
@@ -268,9 +269,13 @@ class SwipeController(
             }
             after((interval * 1000.0).toLong()) { playOnce(g) }
         }
-        val sent = gestures.swipe(points) { step() }
+        var accepted = false
+        val sent = gestures.swipe(points) { if (accepted) step() }
+        accepted = sent
         if (!sent) {
+            android.util.Log.i("StandTap", "swipe dispatch rejected")
             pause()
+            onBlocked()
             return
         }
         after(gesture.last().tMs.coerceAtLeast(20L) + 800L) { step() }
@@ -325,16 +330,17 @@ class SwipeController(
         placeEdge("ne", (box.x + box.w - c).toInt(), box.y.toInt(), c, c)
         placeEdge("sw", box.x.toInt(), (box.y + box.h - c).toInt(), c, c)
         placeEdge("se", (box.x + box.w - c).toInt(), (box.y + box.h - c).toInt(), c, c)
-        val compact = box.w < 260f * density || box.h < 210f * density
-        val button = if (compact) dp(48) else dp(64)
-        val inset = if (compact) dp(8) else dp(40)
+        val place = SwipeMath.startButtonRect(box.w, box.h, density)
+        val size = place[2].toInt().coerceAtLeast(1)
+        val firstStart = !host.contains("s:start")
         host.upsert(
             "s:start", startButton,
-            (box.x + box.w - inset - button).toInt(),
-            (box.y + box.h - inset - button).toInt(),
-            button, button,
-            touchable = true, circleTouch = true
+            (box.x + place[0]).toInt(),
+            (box.y + place[1]).toInt(),
+            size, size,
+            touchable = true
         )
+        if (firstStart) host.bringToFront("s:start")
     }
 
     private fun placeEdge(name: String, x: Int, y: Int, w: Int, h: Int) {
@@ -606,7 +612,7 @@ class SwipeController(
             setImageResource(icon)
             contentDescription = context.getString(cd)
             background = context.getDrawable(R.drawable.bg_glass_round)
-            setOnClickListener { click() }
+            onOverlayTap(click)
         }
     }
 

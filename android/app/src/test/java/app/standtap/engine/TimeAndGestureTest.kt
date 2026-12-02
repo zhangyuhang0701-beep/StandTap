@@ -77,5 +77,9 @@ class TimeAndGestureTest {
         assertEquals("sw", SwipeMath.hitEdge(10f, 190f, 200f, 200f, edge = 28f, corner = 32f))
         assertEquals("se", SwipeMath.hitEdge(190f, 190f, 200f, 200f, edge = 28f, corner = 32f))
         assertNull(SwipeMath.hitEdge(100f, 100f, 200f, 200f, edge = 28f, corner = 32f))
+        val start = SwipeMath.startButtonRect(400f, 300f, density = 1f)
+        assertEquals(296f, start[0], 0.01f)
+        assertEquals(196f, start[1], 0.01f)
+        assertEquals(64f, start[2], 0.01f)
     }
 }

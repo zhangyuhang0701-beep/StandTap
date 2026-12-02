@@ -93,6 +93,19 @@ class WindowHost(context: Context) {
         }
     }
 
+    fun contains(key: String): Boolean = held.containsKey(key)
+
+    /** Re-add so this control stays above a not-touchable layer. Not for use mid-gesture. */
+    fun bringToFront(key: String) {
+        val item = held[key] ?: return
+        try {
+            wm.removeView(item.view)
+            wm.addView(item.view, item.params)
+        } catch (t: Throwable) {
+            Log.e(TAG, "bringToFront $key failed", t)
+        }
+    }
+
     fun remove(key: String) {
         val item = held.remove(key) ?: return
         try {

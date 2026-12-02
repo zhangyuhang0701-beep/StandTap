@@ -84,4 +84,12 @@ fun hitEdge(x: Float, y: Float, w: Float, h: Float, edge: Float, corner: Float):
     if (x > w - edge && y > corner && y < h - corner) return "e"
     return null
 }
+
+/** Same rectangle the glass box draws and the touch window uses. 40dp matches the prototype; compact boxes use 8dp. */
+fun startButtonRect(boxW: Float, boxH: Float, density: Float): FloatArray {
+    val compact = boxW < 260f * density || boxH < 210f * density
+    val inset = (if (compact) 8f else 40f) * density
+    val size = (if (compact) 48f else 64f) * density
+    return floatArrayOf(boxW - inset - size, boxH - inset - size, size)
+}
 }
