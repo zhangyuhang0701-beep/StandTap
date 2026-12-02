@@ -9,10 +9,14 @@
   const PLAY = `<svg viewBox="0 0 26 26"><path fill="currentColor" d="M8 5.2v15.6c0 .9 1 1.4 1.7.9l11.2-7.8a1.1 1.1 0 0 0 0-1.8L9.7 4.3A1.1 1.1 0 0 0 8 5.2z"/></svg>`;
   const PAUSE = `<svg viewBox="0 0 26 26" fill="currentColor"><rect x="7" y="5" width="4.2" height="16" rx="1.4"/><rect x="14.8" y="5" width="4.2" height="16" rx="1.4"/></svg>`;
 
-  const lang = (navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en";
-  const hintText = lang === "zh"
-    ? "在框内滑一次；抬手即结束录制"
-    : "Swipe once inside the box; lift to finish recording";
+  function hintText() {
+    const lang = window.StandTapHome && window.StandTapHome.lang
+      ? window.StandTapHome.lang()
+      : ((navigator.language || "en").toLowerCase().startsWith("zh") ? "zh" : "en");
+    return lang === "zh"
+      ? "在框内滑一次；抬手即结束录制"
+      : "Swipe once inside the box; lift to finish recording";
+  }
 
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -148,7 +152,7 @@
     g.classList.toggle("recording", sw.phase === "recording");
     g.classList.toggle("move-armed", sw.moveArmed);
     const hint = $("sw-hint");
-    hint.textContent = hintText;
+    hint.textContent = hintText();
     hint.classList.toggle("show", sw.on && sw.phase === "idle" && sw.hintOn);
     $("sw-capture").classList.toggle("on", sw.on && sw.phase === "recording");
     const faceOn = sw.on && sw.wholeBoxLong && sw.phase === "idle" && !sw.moveArmed && !sw.menuOpen;
@@ -483,6 +487,8 @@
 
   function showProductHome() {
     $("home").classList.remove("hidden");
+    const settings = $("settings");
+    if (settings) settings.classList.add("hidden");
     $("work").classList.remove("active");
     $("chrome").classList.remove("visible");
     $("notif").classList.remove("visible");
@@ -931,13 +937,17 @@
   window.addEventListener("resize", onResize);
   if (window.ResizeObserver) new ResizeObserver(() => { if (sw.on) layoutChrome(); }).observe($("sw-chrome"));
 
-  $("sw-hint").textContent = hintText;
+  $("sw-hint").textContent = hintText();
   sync();
 
   window.StandTapSwipe = {
     enter: enter,
     hide: hide,
     leave: leave,
+    refreshHint: () => {
+      const hint = $("sw-hint");
+      if (hint) hint.textContent = hintText();
+    },
     debug: () => ({
       on: sw.on,
       phase: sw.phase,
