@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">指替</string>
+    <string name="settings_title">设置</string>
+    <string name="back">返回</string>
+    <string name="instructions_label">操作说明</string>
+    <string name="instructions_show">显示</string>
+    <string name="language_label">语言</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_zh">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="perm_title">权限</string>
+    <string name="perm_overlay">浮窗</string>
+    <string name="perm_a11y">无障碍</string>
+    <string name="perm_notif">通知</string>
+    <string name="perm_on">已开启</string>
+    <string name="perm_off">未开启</string>
+    <string name="perm_via_a11y">随无障碍</string>
+    <string name="perm_note">通知用来放紧急停止。无障碍用来画出你能看见的控件，并在你按下开始键之后按你的设定点击或滑动。它不读取屏幕内容。这些控件由无障碍服务绘制，不再另要「显示在其他应用上层」。</string>
+    <string name="overlay_explain">圆点和滑动方框由无障碍服务绘制。指替不另要「显示在其他应用上层」。要在其他应用上放置这些控件，请开启无障碍服务。</string>
+    <string name="overlay_open_a11y">去开启无障碍</string>
+    <string name="a11y_description">按你设好的位置重复点击或滑动。指替不会读取屏幕上的内容，也不是读屏工具。</string>
+    <string name="a11y_not_connected">无障碍服务还没连上。请在系统设置里打开指替，回到这里再试一次。</string>
+    <string name="home_banner">还没开启无障碍，指替现在不能在其他应用上点击或滑动。</string>
+    <string name="home_banner_action">查看并开启</string>
+    <string name="about_title">关于</string>
+    <string name="version_label">版本</string>
+    <string name="privacy">指替只在你自己的设备上，按你设好的点击或滑动重复操作。不会上传这些手势。</string>
+    <string name="feedback_title">意见反馈</string>
+    <string name="feedback_hint">写下想说的</string>
+    <string name="cancel">取消</string>
+    <string name="send">发送</string>
+    <string name="feedback_noted">已记下</string>
+    <string name="share_title">分享</string>
+    <string name="copied">已复制</string>
+    <string name="share_text">指替程序可以按你设好的位置，重复点击或者滑动来代替手指频繁重复操作界面。</string>
+    <string name="cd_settings">设置</string>
+    <string name="cd_click_card">点击</string>
+    <string name="cd_swipe_card">滑动</string>
+    <string name="cd_start">开始</string>
+    <string name="cd_pause">暂停</string>
+    <string name="cd_close">关闭</string>
+    <string name="cd_extend">新增一个联动点击</string>
+    <string name="cd_interval">间隔</string>
+    <string name="cd_count">总点击次数</string>
+    <string name="cd_unlimited">无限</string>
+    <string name="cd_custom">自定义次数</string>
+    <string name="cd_delete">删除</string>
+    <string name="cd_delay">延时</string>
+    <string name="cd_rerecord">重新录制</string>
+    <string name="cd_cancel_mode">取消</string>
+    <string name="cd_move">移动</string>
+    <string name="cd_emergency">紧急停止</string>
+    <string name="cd_dot">点击圆点</string>
+    <string name="notif_channel">指替控制</string>
+    <string name="notif_channel_desc">点击或滑动还在屏幕上时，从这里暂停、关闭或紧急停止。</string>
+    <string name="notif_click_running">点击进行中</string>
+    <string name="notif_click_paused">点击已暂停</string>
+    <string name="notif_swipe_recording">正在录制滑动</string>
+    <string name="notif_swipe_playing">滑动进行中</string>
+    <string name="notif_swipe_ready">滑动已暂停</string>
+    <string name="notif_swipe_idle">滑动还没录</string>
+    <string name="notif_pause">暂停</string>
+    <string name="notif_close">关闭</string>
+    <string name="notif_emergency">紧急停止</string>
+    <string name="disclose_title">开启之前请看清楚</string>
+    <string name="disclose_body">指替会在其他应用上面，按你设好的位置重复点击或滑动，用来代替手指做频繁的重复操作。\n\n这需要你打开「指替」的无障碍服务。服务只做两件事：画出你能看见的圆点或方框，以及在你按下开始键之后，按你的设定发出点击或滑动。\n\n指替不会读取屏幕上的文字或画面，也不会自己决定点哪里。它不是读屏工具。\n\n你可以拒绝。拒绝以后仍然可以打开首页，但不能在其他应用上点击或滑动。你随时可以在系统设置里关掉这项服务。\n\n进入模式之后，通知栏里一直有暂停、关闭，以及红色的紧急停止。紧急停止会立刻停下，并且不再发出新的点击或滑动。\n\n请只在你自己的设备、你自己的任务上使用。</string>
+    <string name="disclose_accept">我明白了，去开启无障碍</string>
+    <string name="disclose_later">先看看首页</string>
+    <string name="disclose_notif">同时允许通知。紧急停止放在通知栏里。</string>
+    <string name="need_a11y_title">需要无障碍服务</string>
+    <string name="need_a11y_body">只有打开指替的无障碍服务之后，才能在其他应用上按你设好的位置重复点击或滑动。这项服务不是读屏工具，也不读取屏幕内容。</string>
+    <string name="swipe_hint">在框内滑一次；抬手即结束录制</string>
+    <string name="fgs_reason">用户开始点击或滑动后，用一条看得见的通知提供暂停、关闭和紧急停止。</string>
+
+    <string-array name="guide_click">
+        <item>开始键：开始连点</item>
+        <item>暂停：暂停</item>
+        <item>×：关闭点击，回到本页</item>
+        <item>长按圆点，右上角出现 ×：删除该点以及它后面的点；删除主点等于关闭</item>
+        <item>按住圆点即可拖动。圆心小点才是真正触发点击的位置，把它放到需要点击的地方</item>
+        <item>「点 + 回圈箭头」旁的数字：同一点再次点击的间隔（秒）</item>
+        <item>「总点击次数」选无限：无限重复点击。空框：自己填写总次数</item>
+        <item>+●：新增一个联动点击</item>
+        <item>两点连线上的数字：后一点相对前一点要等的时间（秒）</item>
+        <item>未启动时，点任意圆点打开面板；要开始请按开始键。运行中，点任意圆点立刻暂停。</item>
+        <item>启动后，圆心平时是白点；真正点下去的那一下会亮一下绿。停下或暂停后变回红点。</item>
+        <item>进入模式后，通知栏里的红色停止是紧急停止。</item>
+    </string-array>
+    <string-array name="guide_swipe">
+        <item>玻璃方框是滑动的区域。拖动边缘或四角，可以改变大小。</item>
+        <item>右下角的开始键用来开始录制。在框里滑一次，抬手就结束，这时不会自己开始滑。</item>
+        <item>录完以后，按开始才会反复滑动。旁边的回转箭头会丢掉这一次，可以重新录。</item>
+        <item>正在滑动时，暂停会停下来，刚才那一下还留着，可以再按开始。旁边的 × 会关闭并回到本页。</item>
+        <item>停下或暂停时，按住框里可以拖动方框，松手后还能再拖。</item>
+        <item>框上的数字是两遍滑动之间要等的秒数。</item>
+        <item>无限重复滑动。空框可以自己填重复多少次。</item>
+        <item>按住方框边缘大约 2 秒，会出现三个图标：回退箭头是取消并回到本页，暂停是暂停，四向箭头是移动。选了移动之后只能拖一次，松手就停住。</item>
+        <item>进入模式后，通知栏里的红色停止会立刻停下。要再滑，需要再按开始。</item>
+    </string-array>
+</resources>

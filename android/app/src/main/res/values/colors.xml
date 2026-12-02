@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_bg">#F6F6F7</color>
+    <color name="settings_bg">#FFFFFF</color>
+    <color name="ink">#1C1C1E</color>
+    <color name="ink_2">#3A3A3C</color>
+    <color name="muted">#8E8E93</color>
+    <color name="line">#0F000000</color>
+    <color name="card">#FFFFFF</color>
+    <color name="group">#F6F6F7</color>
+    <color name="danger">#D1242F</color>
+    <color name="speck_red">#E14B54</color>
+    <color name="speck_green">#22B15A</color>
+    <color name="switch_on">#34C759</color>
+    <color name="icon_background">#221E22</color>
+    <color name="banner_bg">#FFF4F4</color>
+</resources>
