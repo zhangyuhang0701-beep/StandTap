@@ -168,7 +168,7 @@
     $("sw-rerecord").classList.toggle("show", sw.on && sw.phase === "ready" && !sw.moveArmed);
     $("sw-close").classList.toggle("show", sw.on && sw.phase === "playing" && !sw.moveArmed);
     $("sw-main").innerHTML = sw.phase === "playing" ? PAUSE : PLAY;
-    $("sw-main").setAttribute("aria-label", sw.phase === "playing" ? "Pause" : (sw.phase === "ready" ? "Play" : "Record"));
+    $("sw-main").setAttribute("aria-label", sw.phase === "playing" ? "Pause" : "Start");
     $("sw-shield").classList.toggle("on", sw.menuOpen);
     $("sw-menu").classList.toggle("on", sw.menuOpen);
     layout();
