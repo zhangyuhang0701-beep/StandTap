@@ -771,11 +771,17 @@
     els.dots.querySelectorAll(".dot.firing").forEach((el) => el.classList.remove("firing"));
   }
 
-  /** 同点再次真实点击的大致周期（秒），用于缩短闪绿时长 */
+  /** 同点再次真实点击的大致周期（秒）。只用来算闪绿时长，不参与点击调度。 */
   function estimateSameDotCycleSec() {
     let chain = 0.05 * Math.max(1, state.dots.length);
     for (let i = 1; i < state.dots.length; i++) chain += state.dots[i].delayBefore;
     return Math.max(state.intervalSec, chain);
+  }
+
+  /** 闪绿毫秒数。主间隔 1 秒时约 200ms；更短的周期最多染绿一半，其余时间保持白点。 */
+  function flashHoldMs() {
+    const cycleMs = Math.max(0, estimateSameDotCycleSec() * 1000);
+    return Math.round(Math.min(200, cycleMs * 0.5));
   }
 
   function flashDotFire(dotId) {
@@ -785,7 +791,7 @@
     const prev = state.fireTimers.get(dotId);
     if (prev) clearTimeout(prev);
     el.classList.add("firing");
-    const ms = Math.min(200, Math.max(16, estimateSameDotCycleSec() * 1000));
+    const ms = flashHoldMs();
     const t = setTimeout(() => {
       state.fireTimers.delete(dotId);
       el.classList.remove("firing");
