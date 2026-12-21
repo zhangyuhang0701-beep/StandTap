@@ -12,7 +12,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,6 +24,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.standtap.BuildConfig
 import app.standtap.LocaleHelper
@@ -28,7 +32,6 @@ import app.standtap.R
 import app.standtap.UserPrefs
 import app.standtap.a11y.A11yStatus
 import app.standtap.a11y.StandTapAccessibilityService
-import androidx.core.app.NotificationManagerCompat
 
 class MainActivity : AppCompatActivity() {
     private lateinit var prefs: UserPrefs
@@ -37,10 +40,29 @@ class MainActivity : AppCompatActivity() {
     private lateinit var onboarding: View
     private lateinit var guideClick: LinearLayout
     private lateinit var guideSwipe: LinearLayout
+    private lateinit var modeBoard: LinearLayout
+    private lateinit var modeBoardHost: FrameLayout
+    private lateinit var clickColumn: LinearLayout
+    private lateinit var swipeColumn: LinearLayout
+
+    /** User tapped「暂不开启」this process; do not re-prompt until they enter a mode. */
+    private var homeGuideDeferred = false
+
+    /** User agreed to sequential settings; advance on each resume. */
+    private var guidingSettings = false
+    private var openedA11y = false
+    private var openedNotif = false
+    private var openedRestricted = false
+    private var openedBattery = false
+    private var openedAutostart = false
+    private var stepDialog: AlertDialog? = null
 
     private val notifPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { refreshBanner() }
+    ) {
+        refreshBanner()
+        if (guidingSettings) advanceGuide()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,22 +76,25 @@ class MainActivity : AppCompatActivity() {
         onboarding = findViewById(R.id.onboarding)
         guideClick = findViewById(R.id.guideClick)
         guideSwipe = findViewById(R.id.guideSwipe)
+        modeBoard = findViewById(R.id.modeBoard)
+        modeBoardHost = findViewById(R.id.modeBoardHost)
+        clickColumn = findViewById(R.id.clickColumn)
+        swipeColumn = findViewById(R.id.swipeColumn)
         findViewById<TextView>(R.id.versionValue).text = BuildConfig.VERSION_NAME
 
         findViewById<View>(R.id.openSettings).setOnClickListener { showSettings() }
         findViewById<View>(R.id.settingsBack).setOnClickListener { showHome() }
         findViewById<View>(R.id.enterClick).setOnClickListener { enterMode(click = true) }
         findViewById<View>(R.id.enterSwipe).setOnClickListener { enterMode(click = false) }
-        findViewById<View>(R.id.homeBanner).setOnClickListener { showOnboarding() }
-        findViewById<View>(R.id.discloseAccept).setOnClickListener {
-            prefs.disclosureAccepted = true
-            openAccessibilitySettings()
-            showHome()
-        }
-        findViewById<View>(R.id.discloseNotif).setOnClickListener { askNotifications() }
-        findViewById<View>(R.id.discloseLater).setOnClickListener { showHome() }
+        findViewById<View>(R.id.homeBanner).setOnClickListener { showPermissionExplain() }
+        findViewById<View>(R.id.discloseAccept).setOnClickListener { startPermissionGuide() }
+        findViewById<View>(R.id.discloseLater).setOnClickListener { deferPermissionGuide() }
         findViewById<View>(R.id.permA11y).setOnClickListener {
-            if (prefs.disclosureAccepted) openAccessibilitySettings() else showOnboarding()
+            if (prefs.disclosureAccepted || A11yStatus.enabled(this)) {
+                SystemPages.tryStart(this, SystemPages.accessibility())
+            } else {
+                showPermissionExplain()
+            }
         }
         findViewById<View>(R.id.permNotif).setOnClickListener { openNotificationSettings() }
         findViewById<View>(R.id.permOverlay).setOnClickListener { explainOverlay() }
@@ -83,14 +108,14 @@ class MainActivity : AppCompatActivity() {
         toggle.checked = prefs.instructions
         toggle.onChanged = { on ->
             prefs.instructions = on
-            fillGuides()
+            applyHomeLayout()
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
                     settings.visibility == View.VISIBLE -> showHome()
-                    onboarding.visibility == View.VISIBLE -> showHome()
+                    onboarding.visibility == View.VISIBLE -> deferPermissionGuide()
                     else -> {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -99,7 +124,10 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        if (!prefs.disclosureAccepted) showOnboarding() else showHome()
+        showHome()
+        if (!coreReady() && !homeGuideDeferred) {
+            showPermissionExplain()
+        }
     }
 
     override fun onResume() {
@@ -108,11 +136,17 @@ class MainActivity : AppCompatActivity() {
         refreshPermissionRows()
         findViewById<View>(R.id.xiaomiCard).visibility =
             if (SystemPages.isXiaomi() && homeScroll.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        if (guidingSettings) {
+            advanceGuide()
+        } else if (coreReady() && onboarding.visibility == View.VISIBLE) {
+            showHome()
+            toast(getString(R.string.guide_ready))
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (prefs.disclosureAccepted) showHome()
+        if (onboarding.visibility != View.VISIBLE) showHome()
     }
 
     private fun showHome() {
@@ -121,7 +155,7 @@ class MainActivity : AppCompatActivity() {
         onboarding.visibility = View.GONE
         findViewById<View>(R.id.xiaomiCard).visibility =
             if (SystemPages.isXiaomi()) View.VISIBLE else View.GONE
-        fillGuides()
+        applyHomeLayout()
         refreshBanner()
     }
 
@@ -134,64 +168,223 @@ class MainActivity : AppCompatActivity() {
         findViewById<IosSwitch>(R.id.instructionsSwitch).checked = prefs.instructions
     }
 
-    private fun showOnboarding() {
+    private fun showPermissionExplain() {
         homeScroll.visibility = View.GONE
         settings.visibility = View.GONE
         onboarding.visibility = View.VISIBLE
     }
 
-    private fun enterMode(click: Boolean) {
-        if (!prefs.disclosureAccepted) {
-            showOnboarding()
-            return
-        }
+    private fun deferPermissionGuide() {
+        homeGuideDeferred = true
+        guidingSettings = false
+        stepDialog?.dismiss()
+        stepDialog = null
+        showHome()
+    }
+
+    private fun startPermissionGuide() {
+        prefs.disclosureAccepted = true
+        homeGuideDeferred = false
+        guidingSettings = true
+        openedA11y = false
+        openedNotif = false
+        openedRestricted = false
+        openedBattery = false
+        openedAutostart = false
+        showHome()
+        advanceGuide()
+    }
+
+    private fun coreReady(): Boolean {
+        return A11yStatus.enabled(this) && notificationsReady()
+    }
+
+    private fun notificationsReady(): Boolean {
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT < 33) return true
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun advanceGuide() {
+        if (!guidingSettings) return
+        if (settings.visibility == View.VISIBLE) return
+
         if (!A11yStatus.enabled(this)) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.need_a11y_title)
-                .setMessage(R.string.need_a11y_body)
-                .setPositiveButton(R.string.disclose_accept) { _, _ -> openAccessibilitySettings() }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            if (!openedA11y) {
+                openedA11y = true
+                explainThenOpen(R.string.guide_step_a11y) {
+                    SystemPages.tryStart(this, SystemPages.accessibility())
+                }
+            } else {
+                // Opened once; user came back without enabling. Stay on home, do not loop.
+                guidingSettings = false
+                showHome()
+            }
             return
         }
-        val service = StandTapAccessibilityService.instance
-        if (service == null) {
-            toast(getString(R.string.a11y_not_connected))
-            openAccessibilitySettings()
+
+        if (!notificationsReady()) {
+            if (!openedNotif) {
+                openedNotif = true
+                explainThenOpen(R.string.guide_step_notif) {
+                    askNotifications()
+                    if (!SystemPages.tryStart(this, SystemPages.notifications(this))) {
+                        openNotificationSettings()
+                    }
+                }
+            } else {
+                guidingSettings = false
+                showHome()
+            }
             return
         }
-        askNotifications()
+
+        if (SystemPages.isXiaomi()) {
+            if (!openedRestricted) {
+                openedRestricted = true
+                explainThenOpen(R.string.guide_step_restricted) {
+                    SystemPages.tryStart(this, SystemPages.appDetails(this))
+                }
+                return
+            }
+            if (!openedBattery) {
+                openedBattery = true
+                explainThenOpen(R.string.guide_step_battery) {
+                    SystemPages.tryStart(this, SystemPages.battery())
+                }
+                return
+            }
+            if (!openedAutostart) {
+                openedAutostart = true
+                val autostart = SystemPages.xiaomiAutostart(this)
+                if (autostart != null) {
+                    explainThenOpen(R.string.guide_step_autostart) {
+                        SystemPages.tryStart(this, autostart)
+                    }
+                    return
+                }
+            }
+        }
+
+        guidingSettings = false
+        stepDialog?.dismiss()
+        stepDialog = null
+        showHome()
+        toast(getString(R.string.guide_ready))
+    }
+
+    private fun explainThenOpen(messageRes: Int, open: () -> Unit) {
+        stepDialog?.dismiss()
+        stepDialog = AlertDialog.Builder(this)
+            .setMessage(messageRes)
+            .setPositiveButton(R.string.guide_continue) { _, _ -> open() }
+            .setNegativeButton(R.string.disclose_later) { _, _ -> deferPermissionGuide() }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun enterMode(click: Boolean) {
+        if (!A11yStatus.enabled(this) || StandTapAccessibilityService.instance == null) {
+            homeGuideDeferred = false
+            showPermissionExplain()
+            return
+        }
+        if (!notificationsReady()) {
+            homeGuideDeferred = false
+            showPermissionExplain()
+            return
+        }
+        val service = StandTapAccessibilityService.instance ?: return
         if (click) service.session.enterClick() else service.session.enterSwipe()
         moveTaskToBack(true)
     }
 
-    private fun fillGuides() {
+    private fun applyHomeLayout() {
         val show = prefs.instructions
         guideClick.visibility = if (show) View.VISIBLE else View.GONE
         guideSwipe.visibility = if (show) View.VISIBLE else View.GONE
-        if (!show) return
-        bindGuide(
-            guideClick,
-            R.array.guide_click,
-            intArrayOf(
-                R.drawable.ic_play, R.drawable.ic_pause, R.drawable.ic_close, R.drawable.ic_holdx,
-                R.drawable.ic_drag, R.drawable.ic_interval, R.drawable.ic_count, R.drawable.ic_extend,
-                R.drawable.ic_delay, R.drawable.ic_tapdot, R.drawable.ic_tapdot, R.drawable.ic_stop
-            ),
-            booleanArrayOf(true, true, true, false, false, true, true, true, false, false, false, false),
-            booleanArrayOf(false, false, false, false, false, false, false, false, false, false, false, true)
+
+        val boardLp = modeBoard.layoutParams as FrameLayout.LayoutParams
+        if (show) {
+            modeBoard.orientation = LinearLayout.HORIZONTAL
+            modeBoardHost.setPadding(
+                modeBoardHost.paddingLeft,
+                0,
+                modeBoardHost.paddingRight,
+                0
+            )
+            boardLp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            applyColumnSideBySide(clickColumn, endMargin = true)
+            applyColumnSideBySide(swipeColumn, endMargin = false)
+        } else {
+            modeBoard.orientation = LinearLayout.VERTICAL
+            val gap = (12 * resources.displayMetrics.density).toInt()
+            modeBoardHost.setPadding(
+                modeBoardHost.paddingLeft,
+                gap,
+                modeBoardHost.paddingRight,
+                gap
+            )
+            boardLp.gravity = Gravity.CENTER
+            applyColumnStacked(clickColumn, bottomGap = true)
+            applyColumnStacked(swipeColumn, bottomGap = false)
+        }
+        modeBoard.layoutParams = boardLp
+
+        if (show) {
+            bindGuide(
+                guideClick,
+                R.array.guide_click,
+                intArrayOf(
+                    R.drawable.ic_play, R.drawable.ic_pause, R.drawable.ic_close, R.drawable.ic_holdx,
+                    R.drawable.ic_drag, R.drawable.ic_interval, R.drawable.ic_count, R.drawable.ic_extend,
+                    R.drawable.ic_delay, R.drawable.ic_tapdot, R.drawable.ic_tapdot, R.drawable.ic_stop
+                ),
+                booleanArrayOf(true, true, true, false, false, true, true, true, false, false, false, false),
+                booleanArrayOf(false, false, false, false, false, false, false, false, false, false, false, true)
+            )
+            bindGuide(
+                guideSwipe,
+                R.array.guide_swipe,
+                intArrayOf(
+                    R.drawable.ic_box, R.drawable.ic_play, R.drawable.ic_undo, R.drawable.ic_pause,
+                    R.drawable.ic_drag, R.drawable.ic_swipe_gap, R.drawable.ic_count, R.drawable.ic_holdmenu,
+                    R.drawable.ic_stop
+                ),
+                booleanArrayOf(false, true, true, true, false, false, true, false, false),
+                booleanArrayOf(false, false, false, false, false, false, false, false, true)
+            )
+        } else {
+            guideClick.removeAllViews()
+            guideSwipe.removeAllViews()
+        }
+    }
+
+    private fun applyColumnSideBySide(column: LinearLayout, endMargin: Boolean) {
+        val density = resources.displayMetrics.density
+        val gap = (7 * density).toInt()
+        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        if (endMargin) lp.marginEnd = gap else lp.marginStart = gap
+        lp.topMargin = 0
+        lp.bottomMargin = 0
+        column.layoutParams = lp
+    }
+
+    private fun applyColumnStacked(column: LinearLayout, bottomGap: Boolean) {
+        val density = resources.displayMetrics.density
+        val gap = (14 * density).toInt()
+        val lp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        bindGuide(
-            guideSwipe,
-            R.array.guide_swipe,
-            intArrayOf(
-                R.drawable.ic_box, R.drawable.ic_play, R.drawable.ic_undo, R.drawable.ic_pause,
-                R.drawable.ic_drag, R.drawable.ic_swipe_gap, R.drawable.ic_count, R.drawable.ic_holdmenu,
-                R.drawable.ic_stop
-            ),
-            booleanArrayOf(false, true, true, true, false, false, true, false, false),
-            booleanArrayOf(false, false, false, false, false, false, false, false, true)
-        )
+        lp.marginStart = 0
+        lp.marginEnd = 0
+        lp.topMargin = 0
+        lp.bottomMargin = if (bottomGap) gap else 0
+        column.layoutParams = lp
     }
 
     private fun bindGuide(
@@ -221,7 +414,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshBanner() {
         val banner = findViewById<View>(R.id.homeBanner)
-        val needs = prefs.disclosureAccepted && !A11yStatus.enabled(this)
+        val needs = !A11yStatus.enabled(this)
         banner.visibility = if (needs && homeScroll.visibility == View.VISIBLE) View.VISIBLE else View.GONE
     }
 
@@ -229,8 +422,7 @@ class MainActivity : AppCompatActivity() {
         val a11y = findViewById<TextView>(R.id.permA11yState)
         val notif = findViewById<TextView>(R.id.permNotifState)
         a11y.text = getString(if (A11yStatus.enabled(this)) R.string.perm_on else R.string.perm_off)
-        val notifOn = NotificationManagerCompat.from(this).areNotificationsEnabled()
-        notif.text = getString(if (notifOn) R.string.perm_on else R.string.perm_off)
+        notif.text = getString(if (notificationsReady()) R.string.perm_on else R.string.perm_off)
     }
 
     private fun syncLangMarks() {
@@ -249,7 +441,11 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setMessage(R.string.overlay_explain)
             .setPositiveButton(R.string.overlay_open_a11y) { _, _ ->
-                if (prefs.disclosureAccepted) openAccessibilitySettings() else showOnboarding()
+                if (prefs.disclosureAccepted || A11yStatus.enabled(this)) {
+                    SystemPages.tryStart(this, SystemPages.accessibility())
+                } else {
+                    showPermissionExplain()
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -275,24 +471,20 @@ class MainActivity : AppCompatActivity() {
         toast(getString(R.string.copied))
     }
 
-    private fun openAccessibilitySettings() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-    }
-
     private fun openNotificationSettings() {
         askNotifications()
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        try {
-            startActivity(intent)
-        } catch (_: Throwable) {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        if (!SystemPages.tryStart(this, SystemPages.notifications(this))) {
+            startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            )
         }
     }
 
     private fun askNotifications() {
         if (Build.VERSION.SDK_INT < 33) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
             return
         }
         notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)

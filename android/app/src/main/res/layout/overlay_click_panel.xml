@@ -63,18 +63,28 @@
 
         <EditText
             android:id="@+id/intervalInput"
-            android:layout_width="88dp"
+            android:layout_width="72dp"
             android:layout_height="44dp"
             android:layout_marginStart="10dp"
             android:layout_weight="0"
             android:background="@drawable/bg_field"
             android:gravity="center"
             android:importantForAutofill="no"
-            android:inputType="numberDecimal"
-            android:maxLength="5"
+            android:inputType="number"
+            android:maxLength="3"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/intervalUnit"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:text="@string/unit_seconds"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
     </LinearLayout>
 
     <LinearLayout

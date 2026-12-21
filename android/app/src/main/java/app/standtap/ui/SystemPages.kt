@@ -25,6 +25,12 @@ object SystemPages {
         return Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
+    fun notifications(context: Context): Intent {
+        return Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
     fun battery(): Intent {
         return Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
@@ -47,14 +53,17 @@ object SystemPages {
         return null
     }
 
-    fun tryStart(context: Context, intent: Intent?) {
-        if (intent == null) return
-        try {
+    fun tryStart(context: Context, intent: Intent?): Boolean {
+        if (intent == null) return false
+        return try {
             context.startActivity(intent)
+            true
         } catch (_: Throwable) {
             try {
                 context.startActivity(appDetails(context))
+                true
             } catch (_: Throwable) {
+                false
             }
         }
     }

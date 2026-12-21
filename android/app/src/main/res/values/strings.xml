@@ -16,10 +16,10 @@
     <string name="perm_on">On</string>
     <string name="perm_off">Off</string>
     <string name="perm_via_a11y">Via accessibility</string>
-    <string name="perm_note">Notifications hold the emergency stop. Accessibility draws the controls and performs the taps or swipes you set. It does not read the screen. The controls are drawn by that service, so a separate “display over other apps” permission is not used.</string>
+    <string name="perm_note">Notifications hold the emergency stop. Accessibility draws the controls; when you place a dot it reads the clickable control under that spot, confirms it is still the same control before Start, then performs the taps or swipes you set. It does not read, store or upload page text. The controls are drawn by that service, so a separate “display over other apps” permission is not used.</string>
     <string name="overlay_explain">The dots and the swipe box are drawn by the accessibility service. StandTap does not ask for a separate “display over other apps” permission. Turn on accessibility to place those controls over other apps.</string>
     <string name="overlay_open_a11y">Turn on accessibility</string>
-    <string name="a11y_description">Repeats taps or swipes at the spots you set. StandTap does not read what is on the screen and is not a screen reader.</string>
+    <string name="a11y_description">Repeats taps or swipes at the spots you set. When you place a dot it reads only the clickable control under that spot to bind the target; it does not read page text and is not a screen reader.</string>
     <string name="a11y_not_connected">Accessibility is not connected yet. Turn on StandTap in system settings, then come back and try again.</string>
     <string name="home_banner">Accessibility is off, so StandTap cannot tap or swipe other apps yet.</string>
     <string name="home_banner_action">Review and turn on</string>
@@ -52,6 +52,19 @@
     <string name="cd_move">Move</string>
     <string name="cd_emergency">Emergency stop</string>
     <string name="cd_dot">Tap dot</string>
+    <string name="unit_seconds">s</string>
+    <string name="timeline_interval_error">Interval must be a whole number from 1 to 60 seconds; it cannot be empty.</string>
+    <string name="timeline_delay_error">Delay must be a whole number from 1 to 999 seconds; it cannot be empty.</string>
+    <string name="target_failed_title">Tap paused</string>
+    <string name="target_failed_body">Dot %1$d: %2$s.\nPaused without performing that click, and no gesture fallback was used.</string>
+    <string name="target_reason_unbound">is not bound to a clickable control yet</string>
+    <string name="target_reason_missing">no longer exists on this page</string>
+    <string name="target_reason_ambiguous">matches more than one control, so it is not clear which one</string>
+    <string name="target_reason_not_clickable">no longer supports clicking</string>
+    <string name="target_reason_page_changed">moved because the page changed</string>
+    <string name="target_reason_rejected">rejected the click</string>
+    <string name="target_bind_none">Dot %1$d has no clickable control underneath. Drag it onto a button or clickable item.</string>
+    <string name="target_bind_page">Dot %1$d cannot read the current page right now. Return to the target app and place it again.</string>
     <string name="notif_channel">StandTap controls</string>
     <string name="notif_channel_desc">Pause, close, and the emergency stop while a tap or swipe is on screen.</string>
     <string name="notif_click_running">Tapping</string>
@@ -71,13 +84,19 @@
     <string name="open_autostart">Autostart</string>
     <string name="notice_dismiss">OK</string>
     <string name="xiaomi_home">On Xiaomi, if Start does nothing: open App info and turn on Allow restricted settings, keep StandTap on in Accessibility, set battery to unrestricted, and allow autostart.</string>
-    <string name="disclose_title">Read this before turning it on</string>
-    <string name="disclose_body">StandTap repeats taps or swipes at the spots you set, on top of other apps, so you don\'t have to keep doing the same touch yourself.\n\nThat needs StandTap\'s accessibility service. The service does two things only: it draws the dots or the box you can see, and after you press Start it sends the taps or swipes you set.\n\nStandTap does not read the words or the picture on the screen, and it does not decide for itself where to tap. It is not a screen reader.\n\nYou can refuse. If you refuse, the home screen still opens, but StandTap cannot tap or swipe other apps. You can turn the service off in system settings at any time.\n\nWhile a mode is open, the notification shade keeps pause, close, and a red emergency stop. Emergency stop halts it immediately and does not send another tap or swipe.\n\nUse it only on your own device, for your own tasks.</string>
-    <string name="disclose_accept">I understand, turn on accessibility</string>
-    <string name="disclose_later">Look at the home screen first</string>
-    <string name="disclose_notif">Allow notifications too. The emergency stop lives in the notification shade.</string>
+    <string name="disclose_title">Required permissions</string>
+    <string name="disclose_body">After you press Start, StandTap repeats taps or swipes at the spots you set.\n\nThat needs the accessibility service. The service draws the dots and box you can see; when you place a dot it reads the clickable control under that spot and binds it, confirms it is still the same control before Start, then performs the click or swipe you set. It does not read, store or upload page text and is not a screen reader.\n\nEmergency stop lives in a notification, so notification permission is also needed.\n\nNext it only opens system pages that are still off; you choose what to allow. You can skip for now: the home screen still opens, but StandTap cannot tap or swipe other apps.</string>
+    <string name="disclose_accept">Turn on</string>
+    <string name="disclose_later">Not now</string>
     <string name="need_a11y_title">Accessibility is required</string>
-    <string name="need_a11y_body">StandTap can repeat taps or swipes over other apps only after you turn on its accessibility service. The service is not a screen reader and does not read the screen.</string>
+    <string name="need_a11y_body">StandTap can repeat taps or swipes over other apps only after you turn on its accessibility service. The service reads only the clickable control under each dot to bind the target; it does not read page text and is not a screen reader.</string>
+    <string name="guide_step_a11y">Accessibility: draws the dots and box, and sends taps or swipes after you press Start.</string>
+    <string name="guide_step_notif">Notifications: emergency stop lives there so you can halt immediately.</string>
+    <string name="guide_step_restricted">Restricted settings: on some phones this must be allowed before accessibility gestures work.</string>
+    <string name="guide_step_battery">Battery: prefer unrestricted so the system does not kill the service mid-gesture.</string>
+    <string name="guide_step_autostart">Autostart: helps keep the accessibility service from being turned off.</string>
+    <string name="guide_continue">Next</string>
+    <string name="guide_ready">Required permissions are ready. You can use tap or swipe.</string>
     <string name="swipe_hint">Swipe once inside the box; lift to finish recording</string>
     <string name="fgs_reason">Keeps a visible notification with pause, close, and emergency stop while the user is running a tap or swipe they started.</string>
 
@@ -90,8 +109,8 @@
         <item>Number next to the dot-with-arrow: wait this many seconds before the same dot is tapped again</item>
         <item>“Total taps”, unlimited: repeat taps forever. Empty box: set a total count</item>
         <item>+●: add a linked tap</item>
-        <item>Number on the line between dots: wait this many seconds before the next dot</item>
-        <item>When stopped, tap any dot to open the panel; press Start to begin. While running, tap any dot to pause immediately.</item>
+        <item>Number on the line between dots: whole seconds (1–999) to wait before the next dot</item>
+        <item>When stopped, tap any dot to open the panel; press Start to begin. While running the dots and lines pass touches through; use the Pause button above the main dot.</item>
         <item>While running, the center speck stays white between taps and flashes green at the moment of each tap. It turns red when stopped or paused.</item>
         <item>After you enter the mode, the red stop in the notification shade is the emergency stop.</item>
     </string-array>

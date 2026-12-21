@@ -7,16 +7,29 @@ import org.junit.Test
 
 class TimeAndGestureTest {
     @Test
-    fun mainIntervalAndSecondaryDelayStaySeparate() {
+    fun clickTimelineAcceptsWholeSecondsOnly() {
         assertEquals(1.0, TimeValues.parseInterval("1")!!, 0.001)
-        assertEquals(0.1, TimeValues.parseInterval("0.1")!!, 0.001)
-        assertNull(TimeValues.parseInterval("0.05"))
-        assertNull(TimeValues.parseInterval("60.1"))
-        assertEquals(0.1, TimeValues.parseDelay("0.1")!!, 0.001)
+        assertEquals(60.0, TimeValues.parseInterval("60")!!, 0.001)
+        assertNull(TimeValues.parseInterval("0"))
+        assertNull(TimeValues.parseInterval("0.1"))
+        assertNull(TimeValues.parseInterval("1.5"))
+        assertNull(TimeValues.parseInterval("61"))
+        assertNull(TimeValues.parseInterval("1a2"))
+        assertNull(TimeValues.parseInterval(" 5"))
+        assertNull(TimeValues.parseInterval("5s"))
+        assertNull(TimeValues.parseInterval("+5"))
+        assertNull(TimeValues.parseInterval("-1"))
+        assertNull(TimeValues.parseInterval(""))
+
+        assertEquals(1.0, TimeValues.parseDelay("1")!!, 0.001)
         assertEquals(999.0, TimeValues.parseDelay("999")!!, 0.001)
-        assertNull(TimeValues.parseDelay("999.1"))
         assertNull(TimeValues.parseDelay("0"))
-        assertEquals("0.1", TimeValues.formatSeconds(0.14))
+        assertNull(TimeValues.parseDelay("0.1"))
+        assertNull(TimeValues.parseDelay("1000"))
+        assertNull(TimeValues.parseDelay("1a2"))
+        assertNull(TimeValues.parseDelay("999.9"))
+        assertNull(TimeValues.parseDelay(""))
+
         assertEquals("1", TimeValues.formatSeconds(1.0))
         assertEquals("60", TimeValues.formatSeconds(60.0))
     }

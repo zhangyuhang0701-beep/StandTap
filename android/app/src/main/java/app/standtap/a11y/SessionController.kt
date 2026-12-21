@@ -23,12 +23,13 @@ class SessionController(private val service: StandTapAccessibilityService) {
 
     private val host = WindowHost(service)
     private val gestures = GesturePlayer(service)
+    private val binder = ClickTargetBinder(service)
     private val notice = RestrictionNotice(service, host)
     private val click = ClickController(
-        service, host, gestures,
+        service, host, binder,
         onLeave = { close() },
         onChanged = { refreshNotif() },
-        onBlocked = { notice.show() }
+        onTargetFailed = { dotNumber, reason -> notice.showTargetFailure(dotNumber, reason) }
     )
     private val swipe = SwipeController(
         service, host, gestures,

@@ -12,17 +12,6 @@ import app.standtap.engine.planGesture
 class GesturePlayer(private val service: AccessibilityService) {
     private val handler = Handler(Looper.getMainLooper())
 
-    fun tap(x: Float, y: Float, onFinished: (Boolean) -> Unit): Boolean {
-        if (x < 0f || y < 0f) {
-            onFinished(false)
-            return false
-        }
-        val path = Path().apply { moveTo(x, y) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, TAP_MS)
-        val gesture = GestureDescription.Builder().addStroke(stroke).build()
-        return dispatch(gesture, onFinished)
-    }
-
     fun swipe(points: List<PlanPoint>, onFinished: (Boolean) -> Unit): Boolean {
         if (points.size < 2) {
             onFinished(false)

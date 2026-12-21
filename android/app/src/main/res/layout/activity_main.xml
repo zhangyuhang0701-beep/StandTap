@@ -76,77 +76,88 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <LinearLayout
+            <FrameLayout
+                android:id="@+id/modeBoardHost"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:baselineAligned="false"
-                android:orientation="horizontal"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:paddingHorizontal="14dp">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/modeBoard"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="7dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:layout_gravity="top"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
-                    <FrameLayout
-                        android:id="@+id/enterClick"
-                        android:layout_width="match_parent"
-                        android:layout_height="176dp"
-                        android:background="@drawable/bg_card"
-                        android:contentDescription="@string/cd_click_card"
-                        android:elevation="2dp"
-                        android:padding="16dp">
+                    <LinearLayout
+                        android:id="@+id/clickColumn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="7dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                        <ImageView
+                        <FrameLayout
+                            android:id="@+id/enterClick"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
+                            android:layout_height="176dp"
+                            android:background="@drawable/bg_card"
                             android:contentDescription="@string/cd_click_card"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/ic_card_click" />
-                    </FrameLayout>
+                            android:elevation="2dp"
+                            android:padding="16dp">
 
-                    <LinearLayout
-                        android:id="@+id/guideClick"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:orientation="vertical" />
-                </LinearLayout>
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@string/cd_click_card"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_card_click" />
+                        </FrameLayout>
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="7dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <FrameLayout
-                        android:id="@+id/enterSwipe"
-                        android:layout_width="match_parent"
-                        android:layout_height="176dp"
-                        android:background="@drawable/bg_card"
-                        android:contentDescription="@string/cd_swipe_card"
-                        android:elevation="2dp"
-                        android:padding="16dp">
-
-                        <ImageView
+                        <LinearLayout
+                            android:id="@+id/guideClick"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:contentDescription="@string/cd_swipe_card"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/ic_card_swipe" />
-                    </FrameLayout>
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:orientation="vertical" />
+                    </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/guideSwipe"
-                        android:layout_width="match_parent"
+                        android:id="@+id/swipeColumn"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:orientation="vertical" />
+                        android:layout_marginStart="7dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <FrameLayout
+                            android:id="@+id/enterSwipe"
+                            android:layout_width="match_parent"
+                            android:layout_height="176dp"
+                            android:background="@drawable/bg_card"
+                            android:contentDescription="@string/cd_swipe_card"
+                            android:elevation="2dp"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@string/cd_swipe_card"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_card_swipe" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:id="@+id/guideSwipe"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:orientation="vertical" />
+                    </LinearLayout>
                 </LinearLayout>
-            </LinearLayout>
+            </FrameLayout>
         </LinearLayout>
     </ScrollView>
 

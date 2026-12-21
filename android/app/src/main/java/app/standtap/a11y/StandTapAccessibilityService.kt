@@ -62,7 +62,8 @@ class StandTapAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // StandTap does not read window content. Events are ignored.
+        // Events are ignored. Window content is read only on demand to bind or
+        // re-check the clickable control under a dot; no text is stored.
     }
 
     override fun onInterrupt() = Unit

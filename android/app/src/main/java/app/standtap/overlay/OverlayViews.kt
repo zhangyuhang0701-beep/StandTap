@@ -11,12 +11,13 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import app.standtap.R
 import kotlin.math.min
 
 class DotView(context: Context) : View(context) {
-    enum class Speck { RED, WHITE, GREEN }
+    enum class Speck { RED, WHITE, GREEN, WARN }
 
     var speck = Speck.RED
         set(value) {
@@ -48,6 +49,7 @@ class DotView(context: Context) : View(context) {
             Speck.RED -> 0xFFE14B54.toInt()
             Speck.WHITE -> Color.WHITE
             Speck.GREEN -> 0xFF22B15A.toInt()
+            Speck.WARN -> 0xFFFF9F0A.toInt()
         }
         canvas.drawCircle(r, r, 3f * density, speckPaint)
     }
@@ -87,6 +89,10 @@ class LineLayer(context: Context) : View(context) {
 class DelayChip(context: Context) : FrameLayout(context) {
     val label: TextView
     val editor: android.widget.EditText
+    private val unit: TextView
+    private val editRow: LinearLayout
+
+    val isEditing: Boolean get() = editRow.visibility == VISIBLE
 
     init {
         background = context.getDrawable(R.drawable.bg_delay)
@@ -98,24 +104,46 @@ class DelayChip(context: Context) : FrameLayout(context) {
         }
         editor = android.widget.EditText(context).apply {
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             gravity = Gravity.CENTER
             background = null
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or
-                android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf(DigitsOnlyFilter(4))
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-            visibility = GONE
             importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
-            minWidth = dp(72)
+            minWidth = 0
+            setPadding(0, 0, 0, 0)
         }
+        unit = TextView(context).apply {
+            text = context.getString(R.string.unit_seconds)
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            gravity = Gravity.CENTER
+        }
+        editRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            visibility = GONE
+        }
+        editRow.addView(editor, LinearLayout.LayoutParams(0, dp(40), 1f))
+        editRow.addView(unit, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT).apply {
+            marginStart = dp(1)
+            marginEnd = dp(4)
+        })
+
         addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        addView(editor, LayoutParams(dp(72), dp(40), Gravity.CENTER))
+        addView(editRow, LayoutParams(dp(78), dp(40), Gravity.CENTER))
     }
 
     fun showText(text: String) {
-        editor.visibility = GONE
+        editRow.visibility = GONE
         label.visibility = VISIBLE
         label.text = text
+    }
+
+    fun showEditor() {
+        label.visibility = GONE
+        editRow.visibility = VISIBLE
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()

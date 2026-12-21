@@ -43,21 +43,10 @@
             android:textSize="16sp" />
 
         <TextView
-            android:id="@+id/discloseNotif"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:padding="12dp"
-            android:text="@string/disclose_notif"
-            android:textColor="@color/ink"
-            android:textSize="15sp" />
-
-        <TextView
             android:id="@+id/discloseLater"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="10dp"
             android:gravity="center"
             android:padding="12dp"
             android:text="@string/disclose_later"

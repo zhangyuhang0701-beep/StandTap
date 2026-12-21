@@ -14,3 +14,12 @@ android/app/build/
 android/local.properties
 android/.idea/
 *.iml
+
+# Test artifacts, release packages, screenshots and local agent files. Do not commit.
+qa/
+release/
+windows/build/
+/NUL
+/window
+.box-agent/
+.box-agent-scratch/

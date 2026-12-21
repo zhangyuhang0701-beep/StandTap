@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -12,7 +11,13 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
+import android.widget.Toast
 import app.standtap.R
+import app.standtap.a11y.BindResult
+import app.standtap.a11y.ClickTargetBinder
+import app.standtap.a11y.ResolveResult
+import app.standtap.engine.ClickTarget
+import app.standtap.engine.TargetFailure
 import app.standtap.engine.TimeValues
 import kotlin.math.hypot
 
@@ -21,20 +26,23 @@ class ClickDot(
     var x: Float,
     var y: Float,
     var delayBefore: Double,
-    val isMain: Boolean
+    val isMain: Boolean,
+    var target: ClickTarget? = null
 )
 
 /**
  * Click mode: one small window per dot, per delay label, and for the panel.
  * Connector lines sit on a full-screen window that does not receive touches.
+ * While running, dots/chips become non-touchable; only one small pause button
+ * receives touches, so a finger dragging underneath is not interrupted.
  */
 class ClickController(
     private val context: Context,
     private val host: WindowHost,
-    private val gestures: GesturePlayer,
+    private val binder: ClickTargetBinder,
     private val onLeave: () -> Unit,
     private val onChanged: () -> Unit,
-    private val onBlocked: () -> Unit
+    private val onTargetFailed: (Int, TargetFailure) -> Unit
 ) {
     var active = false
         private set
@@ -64,6 +72,15 @@ class ClickController(
     private val chips = HashMap<String, DelayChip>()
     private val lines = LineLayer(context)
     private val deleteMark = DeleteMark(context)
+    private val pauseButton = TextView(context).apply {
+        text = context.getString(R.string.notif_pause)
+        setTextColor(0xFFFFFFFF.toInt())
+        textSize = 14f
+        gravity = android.view.Gravity.CENTER
+        background = context.getDrawable(R.drawable.bg_delay)
+        contentDescription = context.getString(R.string.cd_pause)
+        isClickable = true
+    }
     private val panel = android.view.LayoutInflater.from(context)
         .inflate(R.layout.overlay_click_panel, null)
     private val intervalInput: EditText = panel.findViewById(R.id.intervalInput)
@@ -84,13 +101,15 @@ class ClickController(
     private val flashToken = HashMap<String, Int>()
 
     init {
+        intervalInput.filters = arrayOf(DigitsOnlyFilter(3))
+        countInput.filters = arrayOf(DigitsOnlyFilter(4))
         intervalInput.setText(TimeValues.formatSeconds(interval))
         countInput.setText(countCustom.toString())
         intervalInput.imeOptions = EditorInfo.IME_ACTION_DONE
         countInput.imeOptions = EditorInfo.IME_ACTION_DONE
         panel.findViewById<View>(R.id.panelStart).onOverlayTap {
             noteControl()
-            if (commitFields()) start()
+            if (commitFields(true) && commitDelayEditors(true)) start()
         }
         panel.findViewById<View>(R.id.panelPause).onOverlayTap {
             noteControl()
@@ -99,6 +118,10 @@ class ClickController(
         panel.findViewById<View>(R.id.panelClose).onOverlayTap {
             noteControl()
             onLeave()
+        }
+        pauseButton.onOverlayTap {
+            noteControl()
+            pause()
         }
         extendButton.onOverlayTap {
             noteControl()
@@ -120,7 +143,7 @@ class ClickController(
             countInput.requestFocus()
             showIme(countInput)
         }
-        wireField(intervalInput) { commitInterval() }
+        wireField(intervalInput) { commitInterval(false) }
         wireField(countInput) { commitCount() }
         panel.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_OUTSIDE) {
@@ -156,6 +179,9 @@ class ClickController(
         intervalInput.setText(TimeValues.formatSeconds(interval))
         syncCountUi()
         syncAll()
+        // MainActivity is still in front for a moment after entering this mode.
+        // Bind again once the target app has regained the active window.
+        after(400L) { if (active && !running) bindDot(dots[0], 0, quiet = true) }
         onChanged()
     }
 
@@ -178,6 +204,7 @@ class ClickController(
         running = false
         hideDelete()
         paintSpecks()
+        syncAll()
         onChanged()
     }
 
@@ -189,19 +216,52 @@ class ClickController(
         closePanel()
         hideDelete()
         paintSpecks()
+        syncAll()
         onChanged()
     }
 
     private fun start() {
         if (!active) return
         bump()
+        closePanel()
+        val g = gen
+        // Let the focusable panel leave before reading the active application window.
+        after(START_SETTLE_MS) { beginRun(g) }
+    }
+
+    private fun beginRun(g: Int) {
+        if (!active || g != gen) return
+        // Retry dots that could not be bound at placement time (for example the
+        // initial dot placed while TapChain was still in front). This still reads
+        // the control under the dot; it never guesses or injects coordinates.
+        for (i in dots.indices) {
+            if (dots[i].target == null) bindDot(dots[i], i, quiet = true)
+        }
+        val failure = verifyTargets()
+        if (failure != null) {
+            markTargetFailure(failure.first, failure.second)
+            return
+        }
         running = true
         rounds = 0
-        closePanel()
         hideDelete()
         paintSpecks()
+        syncAll()
         onChanged()
-        runRound(gen)
+        runRound(g)
+    }
+
+    /** Verifies every bound control before any click is executed. */
+    private fun verifyTargets(): Pair<Int, TargetFailure>? {
+        for (i in dots.indices) {
+            val dot = dots[i]
+            val target = dot.target ?: return i to TargetFailure.UNBOUND
+            when (val result = binder.resolve(target, dot.x.toInt(), dot.y.toInt())) {
+                is ResolveResult.Failed -> return i to result.reason
+                is ResolveResult.Ready -> Unit
+            }
+        }
+        return null
     }
 
     private fun runRound(g: Int) {
@@ -232,16 +292,30 @@ class ClickController(
                 after((intervalMs() - elapsed).coerceAtLeast(0L)) { runRound(g) }
             }
         }
-        var accepted = false
-        val sent = gestures.tap(dot.x, dot.y) { if (accepted) step() }
-        accepted = sent
-        if (!sent) {
-            Log.i(TAG, "click dispatch rejected")
-            pause()
-            onBlocked()
+        val target = dot.target
+        if (target == null) {
+            markTargetFailure(index, TargetFailure.UNBOUND)
             return
         }
-        after(GesturePlayer.TAP_MS + 500L) { step() }
+        val failure = binder.click(target, dot.x.toInt(), dot.y.toInt())
+        if (failure != null) {
+            markTargetFailure(index, failure)
+            return
+        }
+        after(CLICK_SETTLE_MS) { step() }
+    }
+
+    private fun markTargetFailure(index: Int, reason: TargetFailure) {
+        if (!active) return
+        if (running) pause()
+        else {
+            hideDelete()
+            paintSpecks()
+            syncAll()
+            onChanged()
+        }
+        dots.getOrNull(index)?.let { dot -> dotViews[dot.id]?.speck = DotView.Speck.WARN }
+        onTargetFailed(index + 1, reason)
     }
 
     private fun flash(id: String) {
@@ -305,14 +379,16 @@ class ClickController(
                     onPointer = { event -> onDotPointer(dot.id, event) }
                 }
             }
-            if (!running || view.speck == DotView.Speck.RED) {
-                view.speck = if (running) DotView.Speck.WHITE else DotView.Speck.RED
+            view.speck = when {
+                running -> if (view.speck == DotView.Speck.GREEN) DotView.Speck.GREEN else DotView.Speck.WHITE
+                dot.target == null -> DotView.Speck.WARN
+                else -> DotView.Speck.RED
             }
             val left = (dot.x - dotSize / 2f).toInt()
             val top = (dot.y - dotSize / 2f).toInt()
             host.upsert(
                 "c:dot:${dot.id}", view, left, top, dotSize, dotSize,
-                touchable = true, circleTouch = true
+                touchable = !running, circleTouch = true
             )
         }
         for (i in 1 until dots.size) {
@@ -322,32 +398,32 @@ class ClickController(
                     label.onOverlayTap { beginDelayEdit(dot.id) }
                     editor.setOnEditorActionListener { v, action, _ ->
                         if (action == EditorInfo.IME_ACTION_DONE) {
-                            commitDelay(dot.id)
-                            hideIme(v)
+                            if (commitDelay(dot.id, false)) hideIme(v)
                             true
                         } else false
                     }
                     editor.setOnFocusChangeListener { _, hasFocus ->
-                        if (!hasFocus) commitDelay(dot.id)
+                        if (!hasFocus) commitDelay(dot.id, false)
                     }
                 }
             }
-            if (chip.editor.visibility != View.VISIBLE) {
+            if (!chip.isEditing) {
                 chip.showText(TimeValues.formatSeconds(dot.delayBefore))
             }
-            val w = dp(if (chip.editor.visibility == View.VISIBLE) 88 else 72)
+            val w = dp(if (chip.isEditing) 96 else 72)
             val h = dp(40)
             host.upsert(
                 "c:chip:${dot.id}", chip,
                 (midX(i) - w / 2f).toInt(),
                 (midY(i) - h / 2f).toInt(),
                 w, h,
-                touchable = true,
-                focusable = chip.editor.hasFocus()
+                touchable = !running,
+                focusable = !running && chip.editor.hasFocus()
             )
         }
-        if (deleteId != null) placeDelete() else host.remove("c:x")
-        if (panelOpen) placePanel() else host.remove("c:panel")
+        if (deleteId != null && !running) placeDelete() else host.remove("c:x")
+        if (panelOpen && !running) placePanel() else host.remove("c:panel")
+        if (running) placePauseButton() else host.remove("c:pause")
         if (linesAreNew) {
             for (dot in dots) host.bringToFront("c:dot:${dot.id}")
             for (i in 1 until dots.size) host.bringToFront("c:chip:${dots[i].id}")
@@ -355,15 +431,57 @@ class ClickController(
         }
     }
 
+    private fun placePauseButton() {
+        if (dots.isEmpty()) return
+        val main = dots.firstOrNull { it.isMain } ?: dots[0]
+        val screen = host.screen()
+        val w = dp(64)
+        val h = dp(38)
+        var left = (main.x - w / 2f).toInt()
+        var top = (main.y - dotSize / 2f - h - dp(10)).toInt()
+        if (top < dp(8)) top = (main.y + dotSize / 2f + dp(10)).toInt()
+        left = left.coerceIn(dp(8), (screen.width() - w - dp(8)).coerceAtLeast(dp(8)))
+        top = top.coerceIn(dp(8), (screen.height() - h - dp(8)).coerceAtLeast(dp(8)))
+        host.upsert("c:pause", pauseButton, left, top, w, h, touchable = true)
+    }
+
     private fun paintSpecks() {
-        for ((id, view) in dotViews) {
-            flashToken[id] = (flashToken[id] ?: 0) + 1
-            view.speck = if (running) DotView.Speck.WHITE else DotView.Speck.RED
+        for (dot in dots) {
+            val view = dotViews[dot.id] ?: continue
+            flashToken[dot.id] = (flashToken[dot.id] ?: 0) + 1
+            view.speck = when {
+                running -> DotView.Speck.WHITE
+                dot.target == null -> DotView.Speck.WARN
+                else -> DotView.Speck.RED
+            }
+        }
+    }
+
+    private fun bindDot(dot: ClickDot, index: Int, quiet: Boolean = false) {
+        if (!active) return
+        when (val result = binder.bindAt(dot.x.toInt(), dot.y.toInt())) {
+            is BindResult.Bound -> dot.target = result.target
+            is BindResult.Failed -> {
+                dot.target = null
+                if (!quiet) {
+                    val message = if (result.reason == TargetFailure.PAGE_CHANGED) {
+                        context.getString(R.string.target_bind_page, index + 1)
+                    } else {
+                        context.getString(R.string.target_bind_none, index + 1)
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        if (!running) {
+            dotViews[dot.id]?.speck =
+                if (dot.target == null) DotView.Speck.WARN else DotView.Speck.RED
         }
     }
 
     private fun onDotPointer(id: String, event: MotionEvent) {
         val dot = dots.find { it.id == id } ?: return
+        val index = dots.indexOf(dot)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 noteControl()
@@ -391,6 +509,7 @@ class ClickController(
                 if (gestureMode == MODE_PENDING && hypot(dx, dy) > slop) {
                     longRunnable?.let { handler.removeCallbacks(it) }
                     gestureMode = MODE_DRAG
+                    dot.target = null
                     closePanel()
                     hideDelete()
                 }
@@ -406,12 +525,15 @@ class ClickController(
                 val mode = gestureMode
                 gestureMode = MODE_NONE
                 gestureId = null
-                if (mode == MODE_PENDING) onDotTap()
+                if (mode == MODE_DRAG) bindDot(dot, index)
+                else if (mode == MODE_PENDING) onDotTap()
             }
             MotionEvent.ACTION_CANCEL -> {
                 longRunnable?.let { handler.removeCallbacks(it) }
+                val wasDragging = gestureMode == MODE_DRAG
                 gestureMode = MODE_NONE
                 gestureId = null
+                if (wasDragging) bindDot(dot, index)
             }
         }
     }
@@ -434,7 +556,8 @@ class ClickController(
 
     private fun closePanel() {
         if (!panelOpen) return
-        commitFields()
+        commitFields(false)
+        commitDelayEditors(false)
         panelOpen = false
         panelFocus = false
         hideIme(intervalInput)
@@ -502,6 +625,7 @@ class ClickController(
         dots.add(dot)
         hideDelete()
         syncAll()
+        bindDot(dot, dots.lastIndex)
     }
 
     private fun deleteFrom(id: String) {
@@ -518,8 +642,7 @@ class ClickController(
         noteControl()
         val chip = chips[id] ?: return
         val dot = dots.find { it.id == id } ?: return
-        chip.label.visibility = View.GONE
-        chip.editor.visibility = View.VISIBLE
+        chip.showEditor()
         chip.editor.setText(TimeValues.formatSeconds(dot.delayBefore))
         focusChip(id, true)
         chip.editor.requestFocus()
@@ -527,51 +650,71 @@ class ClickController(
         showIme(chip.editor)
     }
 
-    private fun commitDelay(id: String) {
-        val chip = chips[id] ?: return
-        val dot = dots.find { it.id == id } ?: return
-        if (chip.editor.visibility != View.VISIBLE) return
+    private fun commitDelay(id: String, forStart: Boolean): Boolean {
+        val chip = chips[id] ?: return true
+        val dot = dots.find { it.id == id } ?: return true
+        if (!chip.isEditing) return true
         val parsed = TimeValues.parseDelay(chip.editor.text?.toString().orEmpty())
         if (parsed == null) {
             flash(chip)
-            chip.editor.setText(TimeValues.formatSeconds(dot.delayBefore))
-        } else {
-            dot.delayBefore = parsed
+            Toast.makeText(context, R.string.timeline_delay_error, Toast.LENGTH_SHORT).show()
+            if (!forStart) {
+                chip.showText(TimeValues.formatSeconds(dot.delayBefore))
+                hideIme(chip.editor)
+                focusChip(id, false)
+                syncAll()
+            }
+            return false
         }
-        chip.showText(TimeValues.formatSeconds(dot.delayBefore))
+        dot.delayBefore = parsed
+        chip.showText(TimeValues.formatSeconds(parsed))
         hideIme(chip.editor)
         focusChip(id, false)
         syncAll()
+        return true
+    }
+
+    private fun commitDelayEditors(forStart: Boolean): Boolean {
+        for (i in 1 until dots.size) {
+            if (!commitDelay(dots[i].id, forStart)) return false
+        }
+        return true
     }
 
     private fun focusChip(id: String, focus: Boolean) {
         val chip = chips[id] ?: return
         val dotIndex = dots.indexOfFirst { it.id == id }
         if (dotIndex < 1) return
-        val w = dp(if (focus) 88 else 72)
+        val w = dp(if (focus) 96 else 72)
         val h = dp(40)
         host.upsert(
             "c:chip:$id", chip,
             (midX(dotIndex) - w / 2f).toInt(),
             (midY(dotIndex) - h / 2f).toInt(),
             w, h,
-            touchable = true, focusable = focus
+            touchable = !running, focusable = !running && focus
         )
     }
 
-    private fun commitFields(): Boolean {
-        val intervalOk = commitInterval()
+    private fun commitFields(forStart: Boolean): Boolean {
+        val intervalOk = commitInterval(forStart)
         val countOk = commitCount()
         return intervalOk && countOk
     }
 
-    private fun commitInterval(): Boolean {
-        val raw = intervalInput.text?.toString().orEmpty().trim().replace(',', '.').replace('，', '.')
-        if (raw.isEmpty()) return true
+    private fun commitInterval(forStart: Boolean): Boolean {
+        val raw = intervalInput.text?.toString().orEmpty()
+        if (raw.isEmpty()) {
+            flash(intervalRow)
+            Toast.makeText(context, R.string.timeline_interval_error, Toast.LENGTH_SHORT).show()
+            if (!forStart) intervalInput.setText(TimeValues.formatSeconds(interval))
+            return false
+        }
         val parsed = TimeValues.parseInterval(raw)
         if (parsed == null) {
             flash(intervalRow)
-            intervalInput.setText(TimeValues.formatSeconds(interval))
+            Toast.makeText(context, R.string.timeline_interval_error, Toast.LENGTH_SHORT).show()
+            if (!forStart) intervalInput.setText(TimeValues.formatSeconds(interval))
             return false
         }
         interval = parsed
@@ -621,10 +764,11 @@ class ClickController(
         }
         field.setOnEditorActionListener { v, action, _ ->
             if (action == EditorInfo.IME_ACTION_DONE) {
-                commit()
-                v.clearFocus()
-                hideIme(v)
-                focusPanel(false)
+                if (commit()) {
+                    v.clearFocus()
+                    hideIme(v)
+                    focusPanel(false)
+                }
                 true
             } else false
         }
@@ -671,10 +815,11 @@ class ClickController(
     private fun dp(v: Int): Int = (v * density + 0.5f).toInt()
 
     companion object {
-        private const val TAG = "StandTap"
         private const val MODE_NONE = 0
         private const val MODE_PENDING = 1
         private const val MODE_DRAG = 2
         private const val MODE_LONG = 3
+        private const val START_SETTLE_MS = 120L
+        private const val CLICK_SETTLE_MS = 60L
     }
 }

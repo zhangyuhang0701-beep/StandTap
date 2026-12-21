@@ -16,10 +16,10 @@
     <string name="perm_on">已开启</string>
     <string name="perm_off">未开启</string>
     <string name="perm_via_a11y">随无障碍</string>
-    <string name="perm_note">通知用来放紧急停止。无障碍用来画出你能看见的控件，并在你按下开始键之后按你的设定点击或滑动。它不读取屏幕内容。这些控件由无障碍服务绘制，不再另要「显示在其他应用上层」。</string>
+    <string name="perm_note">通知用来放紧急停止。无障碍用来画出你能看见的控件；你放置圆点时，它读取该位置的可点击控件，开始前再确认仍是同一个控件，然后按你的设定点击或滑动。它不读取、保存或上传页面文字。这些控件由无障碍服务绘制，不再另要「显示在其他应用上层」。</string>
     <string name="overlay_explain">圆点和滑动方框由无障碍服务绘制。指替不另要「显示在其他应用上层」。要在其他应用上放置这些控件，请开启无障碍服务。</string>
     <string name="overlay_open_a11y">去开启无障碍</string>
-    <string name="a11y_description">按你设好的位置重复点击或滑动。指替不会读取屏幕上的内容，也不是读屏工具。</string>
+    <string name="a11y_description">按你设好的位置重复点击或滑动。放置圆点时只读取该位置的可点击控件，用来绑定点击目标；不读取页面文字，也不是读屏工具。</string>
     <string name="a11y_not_connected">无障碍服务还没连上。请在系统设置里打开指替，回到这里再试一次。</string>
     <string name="home_banner">还没开启无障碍，指替现在不能在其他应用上点击或滑动。</string>
     <string name="home_banner_action">查看并开启</string>
@@ -52,6 +52,19 @@
     <string name="cd_move">移动</string>
     <string name="cd_emergency">紧急停止</string>
     <string name="cd_dot">点击圆点</string>
+    <string name="unit_seconds">秒</string>
+    <string name="timeline_interval_error">间隔只能是 1–60 的整数秒，不能留空。</string>
+    <string name="timeline_delay_error">延时只能是 1–999 的整数秒，不能留空。</string>
+    <string name="target_failed_title">点击已暂停</string>
+    <string name="target_failed_body">第 %1$d 个圆点：%2$s。\n已暂停，没有执行这一点，也没有改用手势模拟。</string>
+    <string name="target_reason_unbound">还没有绑定到可点击控件</string>
+    <string name="target_reason_missing">在当前页面找不到原目标</string>
+    <string name="target_reason_ambiguous">匹配到多个相同目标，无法确认是哪一个</string>
+    <string name="target_reason_not_clickable">原目标已不支持点击</string>
+    <string name="target_reason_page_changed">页面已经变化，原目标位置不对</string>
+    <string name="target_reason_rejected">目标拒绝了点击</string>
+    <string name="target_bind_none">第 %1$d 个圆点下方没有可点击控件，请把它拖到按钮或可点击项上。</string>
+    <string name="target_bind_page">第 %1$d 个圆点暂时读不到当前页面，请回到目标应用后再放置。</string>
     <string name="notif_channel">指替控制</string>
     <string name="notif_channel_desc">点击或滑动还在屏幕上时，从这里暂停、关闭或紧急停止。</string>
     <string name="notif_click_running">点击进行中</string>
@@ -71,13 +84,19 @@
     <string name="open_autostart">自启动</string>
     <string name="notice_dismiss">知道了</string>
     <string name="xiaomi_home">小米手机若开始键没反应：在应用信息打开「允许受限制的设置」，无障碍保持「指替」开启，电池选无限制，并允许自启动。</string>
-    <string name="disclose_title">开启之前请看清楚</string>
-    <string name="disclose_body">指替会在其他应用上面，按你设好的位置重复点击或滑动，用来代替手指做频繁的重复操作。\n\n这需要你打开「指替」的无障碍服务。服务只做两件事：画出你能看见的圆点或方框，以及在你按下开始键之后，按你的设定发出点击或滑动。\n\n指替不会读取屏幕上的文字或画面，也不会自己决定点哪里。它不是读屏工具。\n\n你可以拒绝。拒绝以后仍然可以打开首页，但不能在其他应用上点击或滑动。你随时可以在系统设置里关掉这项服务。\n\n进入模式之后，通知栏里一直有暂停、关闭，以及红色的紧急停止。紧急停止会立刻停下，并且不再发出新的点击或滑动。\n\n请只在你自己的设备、你自己的任务上使用。</string>
-    <string name="disclose_accept">我明白了，去开启无障碍</string>
-    <string name="disclose_later">先看看首页</string>
-    <string name="disclose_notif">同时允许通知。紧急停止放在通知栏里。</string>
+    <string name="disclose_title">需要开启必要权限</string>
+    <string name="disclose_body">指替会在你按下开始键之后，按你设好的位置重复点击或滑动。\n\n这需要无障碍服务。服务会画出你能看见的圆点和方框；你放置圆点时，它读取该位置的可点击控件并绑定，开始前再确认仍是同一个控件，然后按设定触发点击或滑动。它不读取、保存或上传页面文字，也不是读屏工具。\n\n紧急停止在通知里，因此还需要通知权限。\n\n接下来只会打开你还没允许的系统设置页，由你自己选择开启或拒绝。你可以暂不开启：首页仍可查看，但不能在其他应用上点击或滑动。</string>
+    <string name="disclose_accept">去开启</string>
+    <string name="disclose_later">暂不开启</string>
     <string name="need_a11y_title">需要无障碍服务</string>
-    <string name="need_a11y_body">只有打开指替的无障碍服务之后，才能在其他应用上按你设好的位置重复点击或滑动。这项服务不是读屏工具，也不读取屏幕内容。</string>
+    <string name="need_a11y_body">只有打开指替的无障碍服务之后，才能在其他应用上按你设好的位置重复点击或滑动。服务只读取圆点位置的可点击控件来绑定目标，不读取页面文字，也不是读屏工具。</string>
+    <string name="guide_step_a11y">无障碍：画出圆点与方框，并在你按开始键后发出点击或滑动。</string>
+    <string name="guide_step_notif">通知：紧急停止放在通知里，方便随时立刻停下。</string>
+    <string name="guide_step_restricted">受限制的设置：部分机型要在这里允许后，无障碍和手势才能生效。</string>
+    <string name="guide_step_battery">电池与省电：请尽量选无限制，避免后台被系统杀掉后手势发不出去。</string>
+    <string name="guide_step_autostart">自启动：允许后，无障碍服务更不容易被系统关掉。</string>
+    <string name="guide_continue">下一页</string>
+    <string name="guide_ready">必要权限已就绪，可以选用点击或滑动。</string>
     <string name="swipe_hint">在框内滑一次；抬手即结束录制</string>
     <string name="fgs_reason">用户开始点击或滑动后，用一条看得见的通知提供暂停、关闭和紧急停止。</string>
 
@@ -90,8 +109,8 @@
         <item>「点 + 回圈箭头」旁的数字：同一点再次点击的间隔（秒）</item>
         <item>「总点击次数」选无限：无限重复点击。空框：自己填写总次数</item>
         <item>+●：新增一个联动点击</item>
-        <item>两点连线上的数字：后一点相对前一点要等的时间（秒）</item>
-        <item>未启动时，点任意圆点打开面板；要开始请按开始键。运行中，点任意圆点立刻暂停。</item>
+        <item>两点连线上的数字：后一点相对前一点要等的整数秒（1–999）</item>
+        <item>未启动时，点任意圆点打开面板；要开始请按开始键。运行中圆点和连线不挡手指，用圆点上方的「暂停」按钮暂停。</item>
         <item>启动后，圆心平时是白点；真正点下去的那一下会亮一下绿。停下或暂停后变回红点。</item>
         <item>进入模式后，通知栏里的红色停止是紧急停止。</item>
     </string-array>

@@ -7,16 +7,16 @@ import kotlin.math.min
 import kotlin.math.round
 
 /**
- * Click timing and swipe timing are different settings and are parsed apart.
- * Secondary-dot delay: 0.1 step, default 1, range 0.1–999.
- * Main-dot interval: from 0.1, default 1.0, suggested cap 60.
+ * Click timing uses whole seconds. Swipe timing remains a separate decimal setting.
+ * Main-dot interval: whole seconds 1–60, default 1.
+ * Secondary-dot delay: whole seconds 1–999, default 1.
  */
 object TimeValues {
-    const val INTERVAL_MIN = 0.1
-    const val INTERVAL_MAX = 60.0
+    const val INTERVAL_MIN_SECONDS = 1
+    const val INTERVAL_MAX_SECONDS = 60
     const val INTERVAL_DEFAULT = 1.0
-    const val DELAY_MIN = 0.1
-    const val DELAY_MAX = 999.0
+    const val DELAY_MIN_SECONDS = 1
+    const val DELAY_MAX_SECONDS = 999
     const val DELAY_DEFAULT = 1.0
     const val COUNT_MIN = 1
     const val COUNT_MAX = 9999
@@ -35,9 +35,11 @@ object TimeValues {
         else String.format(Locale.US, "%.1f", n)
     }
 
-    fun parseInterval(text: String): Double? = parseRange(text, INTERVAL_MIN, INTERVAL_MAX)
+    /** Strict whole seconds: ASCII digits only, non-empty, inside 1–60. */
+    fun parseInterval(text: String): Double? = parseWholeSeconds(text, INTERVAL_MIN_SECONDS, INTERVAL_MAX_SECONDS)?.toDouble()
 
-    fun parseDelay(text: String): Double? = parseRange(text, DELAY_MIN, DELAY_MAX)
+    /** Strict whole seconds: ASCII digits only, non-empty, inside 1–999. */
+    fun parseDelay(text: String): Double? = parseWholeSeconds(text, DELAY_MIN_SECONDS, DELAY_MAX_SECONDS)?.toDouble()
 
     fun parseSwipeInterval(text: String): Double? = parseRange(text, SWIPE_INTERVAL_MIN, SWIPE_INTERVAL_MAX)
 
@@ -55,6 +57,13 @@ object TimeValues {
         for (delay in secondaryDelays) chain += delay
         val cycleMs = max(0.0, max(intervalSec, chain) * 1000.0)
         return min(200.0, cycleMs * 0.5).toInt()
+    }
+
+    private fun parseWholeSeconds(text: String, minV: Int, maxV: Int): Int? {
+        if (text.isEmpty()) return null
+        for (c in text) if (c !in '0'..'9') return null
+        val n = text.toIntOrNull() ?: return null
+        return if (n in minV..maxV) n else null
     }
 
     private fun parseRange(text: String, minV: Double, maxV: Double): Double? {
