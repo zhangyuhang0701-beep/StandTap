@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StandTap</string>
+    <string name="settings_title">Settings</string>
+    <string name="back">Back</string>
+    <string name="instructions_label">Instructions</string>
+    <string name="instructions_show">Show</string>
+    <string name="language_label">Language</string>
+    <string name="lang_system">Follow system</string>
+    <string name="lang_zh">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="perm_title">Permissions</string>
+    <string name="perm_overlay">Display over other apps</string>
+    <string name="perm_a11y">Accessibility</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_on">On</string>
+    <string name="perm_off">Off</string>
+    <string name="perm_via_a11y">Via accessibility</string>
+    <string name="perm_note">Notifications hold the emergency stop. Accessibility draws the controls; when you place a dot it reads the clickable control under that spot, confirms it is still the same control before Start, then performs the taps or swipes you set. It does not read, store or upload page text. The controls are drawn by that service, so a separate “display over other apps” permission is not used.</string>
+    <string name="overlay_explain">The dots and the swipe box are drawn by the accessibility service. StandTap does not ask for a separate “display over other apps” permission. Turn on accessibility to place those controls over other apps.</string>
+    <string name="overlay_open_a11y">Turn on accessibility</string>
+    <string name="a11y_description">Repeats taps or swipes at the spots you set. When you place a dot it reads only the clickable control under that spot to bind the target; it does not read page text and is not a screen reader.</string>
+    <string name="a11y_not_connected">Accessibility is not connected yet. Turn on StandTap in system settings, then come back and try again.</string>
+    <string name="home_banner">Accessibility is off, so StandTap cannot tap or swipe other apps yet.</string>
+    <string name="home_banner_action">Review and turn on</string>
+    <string name="about_title">About</string>
+    <string name="version_label">Version</string>
+    <string name="privacy">StandTap repeats the taps or swipes you set, on your own device. Those gestures are not uploaded.</string>
+    <string name="feedback_title">Feedback</string>
+    <string name="feedback_hint">Write what you want to say</string>
+    <string name="cancel">Cancel</string>
+    <string name="send">Send</string>
+    <string name="feedback_noted">Noted</string>
+    <string name="share_title">Share</string>
+    <string name="copied">Copied</string>
+    <string name="share_text">StandTap can repeat taps or swipes at the spots you set, so you don\'t have to keep tapping or swiping the screen yourself.</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_click_card">Tap</string>
+    <string name="cd_swipe_card">Swipe</string>
+    <string name="cd_start">Start</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_extend">Add a linked tap</string>
+    <string name="cd_interval">Interval</string>
+    <string name="cd_count">Total count</string>
+    <string name="cd_unlimited">Unlimited</string>
+    <string name="cd_custom">Custom count</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_delay">Delay</string>
+    <string name="cd_rerecord">Record again</string>
+    <string name="cd_cancel_mode">Cancel</string>
+    <string name="cd_move">Move</string>
+    <string name="cd_emergency">Emergency stop</string>
+    <string name="cd_dot">Tap dot</string>
+    <string name="unit_seconds">s</string>
+    <string name="timeline_interval_error">Interval must be a whole number from 1 to 60 seconds; it cannot be empty.</string>
+    <string name="timeline_delay_error">Delay must be a whole number from 1 to 999 seconds; it cannot be empty.</string>
+    <string name="target_failed_title">Tap paused</string>
+    <string name="target_failed_body">Dot %1$d: %2$s.\nPaused without performing that click, and no gesture fallback was used.</string>
+    <string name="target_reason_unbound">is not bound to a clickable control yet</string>
+    <string name="target_reason_missing">no longer exists on this page</string>
+    <string name="target_reason_ambiguous">matches more than one control, so it is not clear which one</string>
+    <string name="target_reason_not_clickable">no longer supports clicking</string>
+    <string name="target_reason_page_changed">moved because the page changed</string>
+    <string name="target_reason_rejected">rejected the click</string>
+    <string name="target_bind_none">Dot %1$d has no clickable control underneath. Drag it onto a button or clickable item.</string>
+    <string name="target_bind_page">Dot %1$d cannot read the current page right now. Return to the target app and place it again.</string>
+    <string name="notif_channel">StandTap controls</string>
+    <string name="notif_channel_desc">Pause, close, and the emergency stop while a tap or swipe is on screen.</string>
+    <string name="notif_click_running">Tapping</string>
+    <string name="notif_click_paused">Tap paused</string>
+    <string name="notif_swipe_recording">Recording a swipe</string>
+    <string name="notif_swipe_playing">Swiping</string>
+    <string name="notif_swipe_ready">Swipe paused</string>
+    <string name="notif_swipe_idle">Swipe not recorded yet</string>
+    <string name="notif_pause">Pause</string>
+    <string name="notif_close">Close</string>
+    <string name="notif_emergency">Emergency stop</string>
+    <string name="blocked_title">It did not start</string>
+    <string name="blocked_body">The system blocked this tap or swipe, so Start did not run. Check each item:\n1. On App info, turn on Allow restricted settings\n2. Keep StandTap on in Accessibility\n3. Set the battery policy to unrestricted\n4. Allow autostart</string>
+    <string name="open_app_info">App info</string>
+    <string name="open_a11y">Accessibility</string>
+    <string name="open_battery">Battery</string>
+    <string name="open_autostart">Autostart</string>
+    <string name="notice_dismiss">OK</string>
+    <string name="xiaomi_home">On Xiaomi, if Start does nothing: open App info and turn on Allow restricted settings, keep StandTap on in Accessibility, set battery to unrestricted, and allow autostart.</string>
+    <string name="disclose_title">Required permissions</string>
+    <string name="disclose_body">After you press Start, StandTap repeats taps or swipes at the spots you set.\n\nThat needs the accessibility service. The service draws the dots and box you can see; when you place a dot it reads the clickable control under that spot and binds it, confirms it is still the same control before Start, then performs the click or swipe you set. It does not read, store or upload page text and is not a screen reader.\n\nEmergency stop lives in a notification, so notification permission is also needed.\n\nNext it only opens system pages that are still off; you choose what to allow. You can skip for now: the home screen still opens, but StandTap cannot tap or swipe other apps.</string>
+    <string name="disclose_accept">Turn on</string>
+    <string name="disclose_later">Not now</string>
+    <string name="need_a11y_title">Accessibility is required</string>
+    <string name="need_a11y_body">StandTap can repeat taps or swipes over other apps only after you turn on its accessibility service. The service reads only the clickable control under each dot to bind the target; it does not read page text and is not a screen reader.</string>
+    <string name="guide_step_a11y">Accessibility: draws the dots and box, and sends taps or swipes after you press Start.</string>
+    <string name="guide_step_notif">Notifications: emergency stop lives there so you can halt immediately.</string>
+    <string name="guide_step_restricted">Restricted settings: on some phones this must be allowed before accessibility gestures work.</string>
+    <string name="guide_step_battery">Battery: prefer unrestricted so the system does not kill the service mid-gesture.</string>
+    <string name="guide_step_autostart">Autostart: helps keep the accessibility service from being turned off.</string>
+    <string name="guide_continue">Next</string>
+    <string name="guide_ready">Required permissions are ready. You can use tap or swipe.</string>
+    <string name="swipe_hint">Swipe once inside the box; lift to finish recording</string>
+    <string name="fgs_reason">Keeps a visible notification with pause, close, and emergency stop while the user is running a tap or swipe they started.</string>
+
+    <string-array name="guide_click">
+        <item>Start: start tapping</item>
+        <item>Pause: pause</item>
+        <item>×: close tap mode and return here</item>
+        <item>Touch and hold a dot until a × appears: deletes that dot and every dot after it. Deleting the main dot closes the mode</item>
+        <item>Drag a dot to move it. The small center speck is where the tap actually lands — place that speck on the spot you want to tap</item>
+        <item>Number next to the dot-with-arrow: wait this many seconds before the same dot is tapped again</item>
+        <item>“Total taps”, unlimited: repeat taps forever. Empty box: set a total count</item>
+        <item>+●: add a linked tap</item>
+        <item>Number on the line between dots: whole seconds (1–999) to wait before the next dot</item>
+        <item>When stopped, tap any dot to open the panel; press Start to begin. While running the dots and lines pass touches through; use the Pause button above the main dot.</item>
+        <item>While running, the center speck stays white between taps and flashes green at the moment of each tap. It turns red when stopped or paused.</item>
+        <item>After you enter the mode, the red stop in the notification shade is the emergency stop.</item>
+    </string-array>
+    <string-array name="guide_swipe">
+        <item>The glass box is where the swipe happens. Drag an edge or a corner to resize it.</item>
+        <item>Start at the lower right begins recording. Swipe once inside the box and lift to finish. It does not play back on its own.</item>
+        <item>After recording, press Start to repeat the swipe. The curved arrow beside it throws that swipe away so you can record again.</item>
+        <item>While it is swiping, Pause stops it and keeps the swipe, so you can press Start again. The × beside it closes and returns here.</item>
+        <item>When it is stopped or paused, hold inside the box to drag it. Let go, then you can hold and drag it again.</item>
+        <item>The number on the box is how many seconds to wait after one swipe before the next.</item>
+        <item>Repeat swipes forever. The empty box lets you type how many times.</item>
+        <item>Hold an edge of the box for about 2 seconds. Three icons appear: the undo arrow cancels and returns here, pause pauses, and the four-way arrows move the box. After you choose move, you can drag once; letting go locks it.</item>
+        <item>After you enter the mode, the red stop in the notification shade stops everything. Press Start again to continue.</item>
+    </string-array>
+</resources>
